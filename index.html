@@ -254,6 +254,11 @@ nav.tabs a[aria-current=page]{color:var(--acc);font-weight:700}
     <table class="tbl" id="gTbl" style="margin-top:10px"></table>
     <p class="help">연도마다 따로 저장돼요. 새해에 처음 열면 작년 값을 가져와요.</p>
   </section>
+  <section class="cardx"><h2>편한가계부 엑셀 가져오기</h2>
+    <p class="glab">편한가계부 → 결산 → 메일로 엑셀파일 내보내기로 받은 파일(.xlsx)을 고르세요. 지금 기록은 그대로 두고 더해요. 같은 파일을 두 번 넣어도 중복되지 않아요.</p>
+    <label class="btn" style="display:grid;place-items:center;cursor:pointer;margin-top:10px">엑셀 파일 고르기<input type="file" id="xlLoad" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label>
+    <div id="xlBox" hidden style="margin-top:12px"></div>
+  </section>
   <section class="cardx"><h2>백업 · 복원</h2>
     <p class="glab" id="bkInfo"></p>
     <div class="grid2" style="margin-top:10px"><button type="button" class="btn" id="bkSave">백업 파일 저장</button><label class="btn ghost" style="display:grid;place-items:center;cursor:pointer">백업 불러오기<input type="file" id="bkLoad" accept="application/json,.json" hidden></label></div>
@@ -502,7 +507,7 @@ function pieSVG(items,total){
   items.forEach((it,i)=>{const f=it[1]/total,b=a+f*2*Math.PI,col=COLORS[i%COLORS.length];
     if(f>=0.9999)out+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${col}"/>`;
     else{const x1=cx+r*Math.cos(a),y1=cy+r*Math.sin(a),x2=cx+r*Math.cos(b),y2=cy+r*Math.sin(b);out+=`<path d="M${cx},${cy}L${x1.toFixed(1)},${y1.toFixed(1)}A${r},${r} 0 ${f>.5?1:0} 1 ${x2.toFixed(1)},${y2.toFixed(1)}Z" fill="${col}" stroke="var(--bg)" stroke-width="1.5"/>`}
-    if(f>=0.035&&W>=300){const mid=(a+b)/2,ca=Math.cos(mid),sa=Math.sin(mid),x0=cx+r*ca,y0=cy+r*sa,x3=cx+(r+18)*ca,y3=cy+(r+18)*sa,right=ca>=0;let xt=x3+(right?8:-8);const tw=[...((it[2]?it[2]+' ':'')+it[0])].length*14+10;xt=right?Math.min(xt,W-tw-4):Math.max(xt,tw+4);
+    if(f>=0.05&&W>=300){const mid=(a+b)/2,ca=Math.cos(mid),sa=Math.sin(mid),x0=cx+r*ca,y0=cy+r*sa,x3=cx+(r+18)*ca,y3=cy+(r+18)*sa,right=ca>=0;let xt=x3+(right?8:-8);const tw=[...((it[2]?it[2]+' ':'')+it[0])].length*14+10;xt=right?Math.min(xt,W-tw-4):Math.max(xt,tw+4);
       labs+=`<path d="M${x0.toFixed(1)},${y0.toFixed(1)}L${x3.toFixed(1)},${y3.toFixed(1)}L${xt.toFixed(1)},${y3.toFixed(1)}" stroke="${col}" fill="none" stroke-width="1.4"/><text x="${(xt+(right?4:-4)).toFixed(1)}" y="${(y3-2).toFixed(1)}" text-anchor="${right?'start':'end'}" fill="currentColor" font-size="14" font-weight="700">${esc((it[2]?it[2]+' ':'')+it[0])}</text><text x="${(xt+(right?4:-4)).toFixed(1)}" y="${(y3+15).toFixed(1)}" text-anchor="${right?'start':'end'}" fill="currentColor" font-size="13" opacity=".8">${(f*100).toFixed(1)} %</text>`}
     a=b});
   s.innerHTML=out+labs;
@@ -644,6 +649,68 @@ $('cApply').addEventListener('click',()=>{const r=rCalc();if(!r)return;S.set.inc
 fillCalc();
 
 
+
+// ---------- 편한가계부 xlsx import (no library)
+async function unzipX(buf){
+  const dv=new DataView(buf),u8=new Uint8Array(buf);let e=buf.byteLength-22;
+  while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('zip');
+  const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const out={},td=new TextDecoder();
+  for(let i=0;i<n;i++){const meth=dv.getUint16(p+10,true),csz=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),off=dv.getUint32(p+42,true);
+    const name=td.decode(u8.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;const lnl=dv.getUint16(off+26,true),lxl=dv.getUint16(off+28,true),st=off+30+lnl+lxl;out[name]={meth,data:u8.subarray(st,st+csz)}}
+  return out;
+}
+async function inflateX(f){if(!f)return null;if(f.meth===0)return new TextDecoder().decode(f.data);
+  const st=new Blob([f.data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return await new Response(st).text()}
+const colIdx=r=>{let n=0;for(const ch of r.replace(/\d+/g,''))n=n*26+(ch.charCodeAt(0)-64);return n-1};
+async function readXlsx(file){
+  const z=await unzipX(await file.arrayBuffer()),dp=new DOMParser();
+  const sstX=await inflateX(z['xl/sharedStrings.xml']),sst=[];
+  if(sstX){const d=dp.parseFromString(sstX,'application/xml');for(const si of d.getElementsByTagName('si')){let t='';for(const x of si.getElementsByTagName('t'))t+=x.textContent;sst.push(t)}}
+  const sk=Object.keys(z).filter(k=>/^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort()[0];if(!sk)throw new Error('sheet');
+  const d=dp.parseFromString(await inflateX(z[sk]),'application/xml'),rows=[];
+  for(const r of d.getElementsByTagName('row')){const a=[];for(const c of r.getElementsByTagName('c')){const t=c.getAttribute('t'),v=c.getElementsByTagName('v')[0];let val='';
+      if(t==='s')val=sst[+(v?v.textContent:0)]||'';else if(t==='inlineStr'){const x=c.getElementsByTagName('t')[0];val=x?x.textContent:''}else if(v)val=t==='str'?v.textContent:Number(v.textContent);
+      a[colIdx(c.getAttribute('r')||'A')]=val}rows.push(a)}
+  return rows;
+}
+const EMO=/[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{1F3FB}-\u{1F3FF}\u{20E3}]/gu;
+const splitCat=raw=>{raw=String(raw||'').trim();const name=raw.replace(EMO,'').trim()||'기타';const m=raw.match(/^[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{1F3FB}-\u{1F3FF}]+/u);return [m?m[0]:'',name]};
+function serialDT(v){if(typeof v==='number'){const ms=Math.round(v*864e5)+Date.UTC(1899,11,30),d=new Date(ms);
+    return [d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate()),pad(d.getUTCHours())+':'+pad(d.getUTCMinutes()),d.getUTCSeconds()]}
+  const m=String(v).match(/(\d{4})[-./](\d{1,2})[-./](\d{1,2})(?:\D+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);if(!m)return null;
+  return [m[1]+'-'+pad(+m[2])+'-'+pad(+m[3]),m[4]?pad(+m[4])+':'+m[5]:'',+(m[6]||0)]}
+const fnv=s=>{let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)}return (h>>>0).toString(36)};
+function convertRows(rows){
+  const H=rows[0]||[],ix=n=>H.findIndex(h=>String(h).trim()===n);
+  const c={d:ix('날짜'),pay:ix('자산'),cat:ix('분류'),sub:ix('소분류'),title:ix('내용'),krw:ix('KRW'),amt:ix('금액'),ty:ix('수입/지출'),memo:ix('메모')};
+  if(c.d<0||c.cat<0||c.ty<0)throw new Error('cols');
+  const out=[],cats={exp:new Map(),inc:new Map()},pays=new Set(),seen={};let skip=0;
+  for(let i=1;i<rows.length;i++){const r=rows[i];if(!r||r[c.d]==null||r[c.d]==='')continue;
+    const tyRaw=String(r[c.ty]||'').trim(),type=tyRaw==='지출'?'exp':tyRaw==='수입'?'inc':null;if(!type){skip++;continue}
+    const dt=serialDT(r[c.d]);if(!dt){skip++;continue}
+    const amount=Math.round(Math.abs(Number(String(r[c.krw>=0?c.krw:c.amt]).replace(/[^\d.\-]/g,''))||0));if(!amount){skip++;continue}
+    const [em,cat]=splitCat(r[c.cat]),pay=String(r[c.pay]||'').trim(),sub=c.sub>=0?String(r[c.sub]||'').trim():'';
+    const title=String(r[c.title]||'').trim().slice(0,60)||sub,memo=c.memo>=0?String(r[c.memo]||'').trim().slice(0,120):'';
+    if(!cats[type].has(cat)||(!cats[type].get(cat)&&em))cats[type].set(cat,em);if(pay)pays.add(pay);
+    const key=[dt[0],dt[1],dt[2],type,cat,title,amount,pay].join('|');seen[key]=(seen[key]||0)+1;
+    out.push({id:'p'+fnv(key+'#'+seen[key])+fnv(key.split('').reverse().join('')),type,date:dt[0],time:dt[1],cat,title,memo,amount,pay,ts:Date.UTC(+dt[0].slice(0,4),+dt[0].slice(5,7)-1,+dt[0].slice(8,10))+i})}
+  return {out,cats,pays,skip};
+}
+let XL=null;
+$('xlLoad').addEventListener('change',async()=>{const f=$('xlLoad').files[0];$('xlLoad').value='';if(!f)return;const box=$('xlBox');box.hidden=false;box.innerHTML='<p class="glab">읽는 중…</p>';
+  try{XL=convertRows(await readXlsx(f));const L=XL.out;if(!L.length)throw new Error('empty');
+    const ds=L.map(e=>e.date).sort(),ex=L.filter(e=>e.type==='exp').length,ic=L.length-ex,have=new Set(S.entries.map(e=>e.id)),dup=L.filter(e=>have.has(e.id)).length;
+    const yrs={};L.forEach(e=>{const y=e.date.slice(0,4);(yrs[y]=yrs[y]||[0,0])[e.type==='exp'?0:1]+=e.amount});
+    box.innerHTML=`<div class="kv"><span>찾은 기록</span><b>${fmt(L.length)}건 (지출 ${fmt(ex)} · 수입 ${fmt(ic)})</b></div><div class="kv"><span>기간</span><b>${ds[0].replace(/-/g,'.')} ~ ${ds[ds.length-1].replace(/-/g,'.')}</b></div>`+
+      Object.keys(yrs).sort().map(y=>`<div class="kv"><span>${y}년</span><b><span class="inc">${esc(won(yrs[y][1]))}</span> · <span class="exp">${esc(won(yrs[y][0]))}</span></b></div>`).join('')+
+      (dup?`<div class="kv"><span>이미 들어온 기록</span><b>${fmt(dup)}건 (덮어씀)</b></div>`:'')+(XL.skip?`<div class="kv"><span>건너뜀 (0원·이체 등)</span><b>${fmt(XL.skip)}건</b></div>`:'')+
+      `<button type="button" class="btn red" id="xlGo" style="margin-top:12px">${fmt(L.length)}건 가져오기</button>`;
+    $('xlGo').addEventListener('click',()=>{const m=new Map(S.entries.map(e=>[e.id,e]));for(const e of XL.out)m.set(e.id,e);S.entries=[...m.values()];
+      for(const t of ['exp','inc'])for(const [n,em] of XL.cats[t]){const f=S.prefs[t].find(x=>x[1]===n);if(f){if(em)f[0]=em}else S.prefs[t].push([em,n])}
+      for(const p of XL.pays)if(!S.prefs.pay.includes(p))S.prefs.pay.push(p);
+      lsSave();ED.w=null;const n=XL.out.length;XL=null;box.innerHTML=`<p class="glab">${fmt(n)}건을 가져왔어요. 가계부 탭에서 확인해 보세요.</p>`;render();toast(`편한가계부 기록 ${fmt(n)}건을 가져왔어요`)})}
+  catch(err){box.innerHTML='<p class="glab">파일을 읽지 못했어요. 편한가계부에서 내보낸 .xlsx 파일이 맞는지 확인해 주세요.</p>'}});
+
 // ---------- backup
 function bkInfo(){const t=localStorage.getItem('savings-ledger-bk');$('bkInfo').textContent=`기록 ${S.entries.length}건 · 자산 ${S.assets.length}개`+(t?` · 마지막 백업 ${t}`:' · 아직 백업한 적 없어요')}
 $('bkSave').addEventListener('click',()=>{
@@ -654,7 +721,7 @@ $('bkSave').addEventListener('click',()=>{
 let pend=null;
 $('bkLoad').addEventListener('change',async()=>{const f=$('bkLoad').files[0];$('bkLoad').value='';if(!f)return;
   try{const o=JSON.parse(await f.text());if(!o||!Array.isArray(o.entries))throw 0;pend=o;
-    toast(`기록 ${o.entries.length}건짜리 백업이에요. 지금 기록을 바꿀까요?`,()=>{S.entries=pend.entries.map(norm);local.sets=pend.sets||{};S.assets=pend.assets||[];if(pend.prefs&&pend.prefs.exp)S.prefs=P2(pend.prefs);if(local.sets[S.y])else_set();fillSet();lsSave();ED.w=null;render();toast('백업을 불러왔어요')});
+    toast(`기록 ${o.entries.length}건짜리 백업이에요. 지금 기록을 바꿀까요?`,()=>{S.entries=pend.entries.map(norm);if(pend.sets&&Object.keys(pend.sets).length)local.sets=pend.sets;S.assets=pend.assets||[];if(pend.prefs&&pend.prefs.exp)S.prefs=P2(pend.prefs);if(local.sets[S.y])else_set();fillSet();lsSave();ED.w=null;render();toast('백업을 불러왔어요')});
     $('tAct').textContent='불러오기';setTimeout(()=>$('tAct').textContent='되돌리기',6500)}
   catch(e){toast('백업 파일을 읽지 못했어요')}});
 
