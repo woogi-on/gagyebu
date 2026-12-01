@@ -4,6 +4,7 @@
 <meta name="theme-color" content="#1f2125">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="가계부">
+<script>try{var z=+localStorage.getItem("savings-ledger-zoom");document.documentElement.style.zoom=(z>=70&&z<=130?z:90)/100}catch(e){document.documentElement.style.zoom=.9}</script>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Inter+Tight:wght@500;600;700&display=swap" rel="stylesheet">
@@ -139,6 +140,7 @@ input,select{font:16px "IBM Plex Sans KR",sans-serif;color:var(--ink);background
 .tbl td.minus{color:var(--mute);font-weight:500}
 .alist .row{grid-template-columns:minmax(0,1fr) auto auto}
 .edl{display:grid;grid-template-columns:3.2em minmax(0,1fr) 44px 44px;gap:6px;align-items:center;margin-bottom:6px}
+.edl.np{grid-template-columns:minmax(0,1fr) 44px 44px}
 .edl input{height:42px}.edl .e{text-align:center;padding:0}
 .edl button{height:42px;border:1px solid var(--line);border-radius:8px;color:var(--mute)}
 .edl .eb{font-size:22px;color:var(--ink);background:var(--card)}
@@ -182,6 +184,9 @@ nav.tabs a[aria-current=page]{color:var(--acc);font-weight:700}
 .gridc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line);margin:8px 0}
 .gridc button{min-height:58px;padding:4px 2px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--card);font-size:15px;line-height:1.25;word-break:keep-all}
 .gridc button[aria-pressed=true]{outline:2px solid var(--acc);outline-offset:-2px;font-weight:700}
+.fr.fre{grid-template-columns:3.6em minmax(0,1fr) auto}
+.edb{height:38px;padding:0 12px;border:1px solid var(--line);border-radius:8px;font-size:14px;color:var(--mute)}
+.shed{margin:8px 0;background:var(--card);border-radius:10px;padding:10px}
 .reppan{background:var(--card);border-radius:10px;padding:12px;margin:8px 0;display:grid;gap:10px}
 .go{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin:18px 0 10px}
 .del{color:var(--exp);height:44px;width:100%;margin-top:4px}
@@ -242,6 +247,9 @@ nav.tabs a[aria-current=page]{color:var(--acc);font-weight:700}
 <!-- 목표설정 -->
 <div class="view" id="v-goal" hidden>
   <header class="hd"><button class="nv yp" aria-label="이전 연도">‹</button><h1 class="yl">—</h1><button class="nv yn" aria-label="다음 연도">›</button><span class="sp"></span></header>
+  <section class="cardx"><h2>글씨 크기</h2>
+    <div class="chips" id="zoomSel"><button type="button" class="chip" data-z="75">아주 작게</button><button type="button" class="chip" data-z="85">작게</button><button type="button" class="chip" data-z="90">보통</button><button type="button" class="chip" data-z="100">크게</button><button type="button" class="chip" data-z="115">아주 크게</button></div>
+    <p class="help">화면 전체의 글씨와 버튼 크기가 함께 바뀌어요. 이 기기에만 저장돼요.</p></section>
   <section class="cardx"><div class="glab" id="gLab">올해 목표 저축액</div><div class="big2 n" id="gBig">—</div><div class="glab" id="gSub"></div></section>
   <section class="cardx" id="calcCard"><h2>실수령액 계산기</h2>
     <div class="grid2">
@@ -304,10 +312,10 @@ nav.tabs a[aria-current=page]{color:var(--acc);font-weight:700}
     <label class="fld" id="repNWrap">개월 수<input id="repN" type="number" min="2" max="60" value="3" inputmode="numeric"></label>
     <div class="glab" id="repHint"></div>
   </div>
-  <div class="fr"><span>자산</span><div id="fPayLab" class="mute">아래에서 선택</div></div>
-  <div class="gridc" id="fPay"></div>
-  <div class="fr"><span>분류</span><div id="fCatLab" class="mute">아래에서 선택</div></div>
-  <div class="gridc" id="fCat"></div>
+  <div class="fr fre"><span>자산</span><div id="fPayLab" class="mute">아래에서 선택</div><button type="button" class="edb" id="edPayBtn">✎ 편집</button></div>
+  <div class="gridc" id="fPay"></div><div class="shed" id="shEdPay" hidden></div>
+  <div class="fr fre"><span>분류</span><div id="fCatLab" class="mute">아래에서 선택</div><button type="button" class="edb" id="edCatBtn">✎ 편집</button></div>
+  <div class="gridc" id="fCat"></div><div class="shed" id="shEdCat" hidden></div>
   <div class="fr"><span>금액</span><input id="fAmt" class="n" inputmode="numeric" placeholder="0" style="font-size:22px;font-weight:600"></div>
   <div class="fr"><span>내용</span><input id="fTitle" maxlength="60" placeholder="예: 자동차보험, 점심"></div>
   <div class="fr"><span>메모</span><input id="fMemo" maxlength="120" placeholder="선택"></div>
@@ -427,7 +435,7 @@ function rGoalCard(c){
   const lab=yearly?`${S.y}년 더 쓸 수 있는 돈`:(cur?'이번 달':`${S.m+1}월`)+' 더 쓸 수 있는 돈';
   $('gLab0').textContent=lab;
   if(!S.ready){L.textContent='—';$('gPct').textContent='';$('gFoot').textContent='불러오는 중…';return}
-  if(!c.inc){L.textContent='—';L.classList.remove('over');$('gPct').textContent='';$('gFoot').innerHTML='<a href="#goal">목표설정</a>에서 올해 실수령액과 목표 저축률을 넣으면 계산을 시작해요.';$('mFill').style.width='0';return}
+  if(!c.inc){L.textContent='—';L.classList.remove('over');$('gPct').textContent='';$('gFoot').innerHTML='<span><a href="#goal">목표설정</a>에서 올해 실수령액과 목표 저축률을 넣으면 계산을 시작해요.</span>';$('mFill').style.width='0';return}
   let left,usedPct,limPct,pace,foot;
   if(yearly){left=c.left;usedPct=c.sp;limPct=c.capPct;pace=c.isCur?c.capPct*c.el:null;
     $('gPct').innerHTML=`실수령액의 <b class="n">${c.sp.toFixed(1)}%</b> 사용<br>한도 <b class="n">${c.capPct}%</b> · 저축 목표 ${c.goal}%`;
@@ -597,13 +605,13 @@ function rGoal(c){
   $('presets').innerHTML=[30,40,50,60,70].map(p=>`<button type="button" class="chip" data-p="${p}" aria-pressed="${S.set.goal===p}">${p}%</button>`).join('');
   const r=(k,v,h)=>`<tr${h?' class="hl"':''}><th>${esc(k)}</th><td class="n">${c.inc?esc(v):'—'}</td></tr>`;
   $('gTbl').innerHTML=[r('목표 저축액 (연)',won(save),1),r('목표 저축액 (월)',won(save/12)),r('지출 한도 (연)',won(c.cap),1),r('지출 한도 (월)',won(c.cap/12)),r('지출 한도 (하루)',won(c.cap/c.dy))].join('');
-  rCalc();drawEd();bkInfo();
+  rCalc();if(!ED.box||ED.box.id!=='edList'){ED={t:ED.t==='pay'||ED.t==='inc'?ED.t:'exp',w:null,pick:-1,box:$('edList')}}drawEd();bkInfo();
 }
 $('inc').addEventListener('input',()=>{fmtIn($('inc'));S.set.income=num($('inc').value);render();saveSet()});
 $('goal').addEventListener('input',()=>{S.set.goal=Math.min(100,Math.max(0,Math.round(+$('goal').value||0)));render();saveSet()});
 $('presets').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;S.set.goal=+b.dataset.p;fillSet();render();saveSet()});
 // category editor
-let ED={t:'exp',w:null,pick:-1};
+let ED={t:'exp',w:null,pick:-1,box:null};
 const ICONS=[['음식·카페','🍜🍚🍱🍣🍕🍔🍗🥗🍝🥘🍲🍳🥐🍞🍰🍩🍪🍦☕🧋🍵🥤🍺🍷🍶🥂🍎🍓'],
  ['교통·여행','🚖🚕🚗🚙🚌🚇🚄🚅✈️🛫🚢⛽🅿️🚲🛴🧳🏨🗺️🏝️⛰️🎡'],
  ['생활·쇼핑','🛒🏪🛍️🧥👕👖👗👟👜💄💅💈🪑🛋️🧺🧴🧻🧹🪥💡🔧📦🎀'],
@@ -616,23 +624,37 @@ const seg=s=>Array.from(new Intl.Segmenter?new Intl.Segmenter('ko',{granularity:
 function edStart(){ED.w=ED.t==='pay'?S.prefs.pay.map(n=>['',n]):S.prefs[ED.t].map(x=>x.slice());ED.pick=-1}
 function pickerHTML(cur){return `<div class="picker" role="group" aria-label="아이콘 고르기">${ICONS.map(([g,str])=>`<h3>${g}</h3><div class="pg">${seg(str).map(x=>`<button type="button" data-ic="${esc(x)}" aria-pressed="${x===cur}">${esc(x)}</button>`).join('')}</div>`).join('')}
   <div class="pcus"><input id="icCus" maxlength="8" placeholder="직접 입력 (휴대폰 이모지 키보드)" value=""><button type="button" id="icCusOk">적용</button><button type="button" data-ic="">아이콘 없음</button></div></div>`}
-function drawEd(){if(!ED.w)edStart();for(const b of $('edType').children)b.setAttribute('aria-pressed',b.dataset.t===ED.t);
-  $('edList').innerHTML=ED.w.map(([e,n],i)=>`<div class="edl" data-i="${i}">${ED.t==='pay'?'<span></span>':`<button type="button" class="eb${ED.pick===i?' on':''}" data-pk="${i}" aria-label="아이콘 바꾸기">${e?esc(e):'＋'}</button>`}<input class="nm" value="${esc(n)}" maxlength="16" aria-label="이름"><button type="button" data-up="${i}" aria-label="위로">↑</button><button type="button" data-rm="${i}" aria-label="삭제">✕</button></div>${ED.pick===i?pickerHTML(e):''}`).join('')}
-function edRead(){for(const r of $$('#edList .edl')){const i=+r.dataset.i,n=r.querySelector('.nm');ED.w[i][1]=n.value.trim()}}
-$('edType').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;ED.t=b.dataset.t;edStart();drawEd()});
-$('edList').addEventListener('click',e=>{
+function drawEd(){if(!ED.box)ED.box=$('edList');if(!ED.w)edStart();
+  if(ED.box.id==='edList')for(const b of $('edType').children)b.setAttribute('aria-pressed',b.dataset.t===ED.t);
+  ED.box.innerHTML=ED.w.map(([e,n],i)=>`<div class="edl${ED.t==='pay'?' np':''}" data-i="${i}">${ED.t==='pay'?'':`<button type="button" class="eb${ED.pick===i?' on':''}" data-pk="${i}" aria-label="아이콘 바꾸기">${e?esc(e):'＋'}</button>`}<input class="nm" value="${esc(n)}" maxlength="16" aria-label="이름" placeholder="${ED.t==='pay'?'예: 토스뱅크카드':'분류 이름'}"><button type="button" data-up="${i}" aria-label="위로">↑</button><button type="button" data-rm="${i}" aria-label="삭제">✕</button></div>${ED.pick===i?pickerHTML(e):''}`).join('')
+   +(ED.box.id==='edList'?'':`<div class="grid2" style="margin-top:8px"><button type="button" class="btn ghost" data-act="add">+ 추가</button><button type="button" class="btn" data-act="done">완료</button></div>`)}
+function edRead(){for(const r of ED.box.querySelectorAll('.edl')){const i=+r.dataset.i,n=r.querySelector('.nm');ED.w[i][1]=n.value.trim()}}
+function edAddRow(){edRead();ED.w.push(['','']);ED.pick=ED.t==='pay'?-1:ED.w.length-1;drawEd();const l=ED.box.querySelectorAll('.nm');l[l.length-1].focus()}
+async function edCommit(){edRead();const w=ED.w.filter(x=>x[1]);const seen=new Set(),u=w.filter(x=>!seen.has(x[1])&&seen.add(x[1]));
+  if(!u.length){toast('하나 이상 남겨 주세요');return false}
+  if(ED.t==='pay')S.prefs.pay=u.map(x=>x[1]);else S.prefs[ED.t]=u;ED.w=null;
+  try{await savePrefs();toast(ED.t==='pay'?'결제수단을 저장했어요':'분류를 저장했어요')}catch(e){toast('저장하지 못했어요')}return true}
+function edClick(e){
+  const act=e.target.closest('[data-act]');if(act){act.dataset.act==='add'?edAddRow():shEdDone();return}
   const pk=e.target.closest('[data-pk]'),ic=e.target.closest('[data-ic]'),ok=e.target.closest('#icCusOk'),u=e.target.closest('[data-up]'),x=e.target.closest('[data-rm]');
   if(!pk&&!ic&&!ok&&!u&&!x)return;edRead();
   if(pk){const i=+pk.dataset.pk;ED.pick=ED.pick===i?-1:i}
-  else if(ic||ok){const v=ic?ic.dataset.ic:seg($('icCus').value.trim()).slice(0,2).join('');if(ED.pick>=0)ED.w[ED.pick][0]=v;ED.pick=-1}
+  else if(ic||ok){const v=ic?ic.dataset.ic:seg(ED.box.querySelector('#icCus').value.trim()).slice(0,2).join('');if(ED.pick>=0)ED.w[ED.pick][0]=v;ED.pick=-1}
   else if(u){const i=+u.dataset.up;if(i>0)[ED.w[i-1],ED.w[i]]=[ED.w[i],ED.w[i-1]];ED.pick=-1}
   else{ED.w.splice(+x.dataset.rm,1);ED.pick=-1}
-  drawEd();if(pk&&ED.pick>=0){const r=$('edList').querySelector('.picker');r&&r.scrollIntoView({block:'nearest',behavior:'smooth'})}});
-$('edAdd').addEventListener('click',()=>{edRead();ED.w.push(['','']);ED.pick=ED.w.length-1;drawEd();const l=$$('#edList .nm');l[l.length-1].focus()});
-$('edSave').addEventListener('click',async()=>{edRead();const w=ED.w.filter(x=>x[1]);const seen=new Set(),u=w.filter(x=>!seen.has(x[1])&&seen.add(x[1]));
-  if(!u.length){toast('하나 이상 남겨 주세요');return}
-  if(ED.t==='pay')S.prefs.pay=u.map(x=>x[1]);else S.prefs[ED.t]=u;ED.w=null;
-  try{await savePrefs();toast('분류를 저장했어요')}catch(e){toast('저장하지 못했어요')}render()});
+  drawEd();if(pk&&ED.pick>=0){const r=ED.box.querySelector('.picker');r&&r.scrollIntoView({block:'nearest',behavior:'smooth'})}}
+$('edType').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;ED.box=$('edList');ED.t=b.dataset.t;edStart();drawEd()});
+for(const id of ['edList','shEdPay','shEdCat'])$(id).addEventListener('click',edClick);
+$('edAdd').addEventListener('click',()=>{ED.box=$('edList');edAddRow()});
+$('edSave').addEventListener('click',async()=>{ED.box=$('edList');await edCommit();render()});
+// editing inside the entry sheet
+function shEdOpen(kind){if(ED.box&&ED.box.id!=='edList')shEdClose();const box=kind==='pay'?$('shEdPay'):$('shEdCat');
+  ED={t:kind==='pay'?'pay':F.type,w:null,pick:-1,box};box.hidden=false;(kind==='pay'?$('fPay'):$('fCat')).hidden=true;
+  $(kind==='pay'?'edPayBtn':'edCatBtn').textContent='편집 중';drawEd()}
+function shEdClose(){for(const [b,g,k] of [['shEdPay','fPay','edPayBtn'],['shEdCat','fCat','edCatBtn']]){$(b).hidden=true;$(b).innerHTML='';$(g).hidden=false;$(k).textContent='✎ 편집'}ED={t:'exp',w:null,pick:-1,box:$('edList')}}
+async function shEdDone(){const t=ED.t;if(!(await edCommit()))return;if(t==='pay'){if(!S.prefs.pay.includes(F.pay))F.pay=S.prefs.pay[0]||''}else if(!S.prefs[t].some(x=>x[1]===F.cat))F.cat='';shEdClose();drawSheet();render()}
+$('edPayBtn').addEventListener('click',()=>{ED.box&&ED.box.id==='shEdPay'?shEdDone():shEdOpen('pay')});
+$('edCatBtn').addEventListener('click',()=>{ED.box&&ED.box.id==='shEdCat'?shEdDone():shEdOpen('cat')});
 
 // take-home calculator (2026)
 const CK='savings-ledger-calc';
@@ -738,6 +760,13 @@ $('xlLoad').addEventListener('change',async()=>{const f=$('xlLoad').files[0];$('
       lsSave();ED.w=null;const n=XL.out.length;XL=null;box.innerHTML=`<p class="glab">${fmt(n)}건을 가져왔어요. 가계부 탭에서 확인해 보세요.</p>`;render();toast(`편한가계부 기록 ${fmt(n)}건을 가져왔어요`)})}
   catch(err){box.innerHTML='<p class="glab">파일을 읽지 못했어요. 편한가계부에서 내보낸 .xlsx 파일이 맞는지 확인해 주세요.</p>'}});
 
+// ---------- zoom
+const getZ=()=>{try{const z=+localStorage.getItem('savings-ledger-zoom');return z>=70&&z<=130?z:90}catch(e){return 90}};
+function drawZ(){const z=getZ();for(const b of $('zoomSel').children)b.setAttribute('aria-pressed',+b.dataset.z===z)}
+$('zoomSel').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(!b)return;const z=+b.dataset.z;try{localStorage.setItem('savings-ledger-zoom',z)}catch(x){}
+  document.documentElement.style.zoom=z/100;drawZ();if(S.tab==='stats')pieSVG(pieData[0],pieData[1])});
+drawZ();
+
 // ---------- backup
 function bkInfo(){const t=localStorage.getItem('savings-ledger-bk');$('bkInfo').textContent=`기록 ${S.entries.length}건 · 자산 ${S.assets.length}개`+(t?` · 마지막 백업 ${t}`:' · 아직 백업한 적 없어요')}
 $('bkSave').addEventListener('click',()=>{
@@ -762,7 +791,7 @@ function openSheet(e,type){
   $('sheet').hidden=false;$('sheet').scrollTo(0,0);document.body.style.overflow='hidden';drawSheet();
   if(!F.cat)setTimeout(()=>$('fCat').querySelector('button')&&$('fCat').querySelector('button').focus(),50);
 }
-function closeSheet(){$('sheet').hidden=true;document.body.style.overflow=''}
+function closeSheet(){if(ED.box&&ED.box.id!=='edList')shEdClose();$('sheet').hidden=true;document.body.style.overflow=''}
 function drawSheet(){
   $('shTitle').textContent=(F.id?'':'')+(F.type==='inc'?'수입':'지출')+(F.id?' 수정':'');
   for(const b of $$('.typ button'))b.classList.toggle('on',b.dataset.ty===F.type);
@@ -780,7 +809,7 @@ function drawSheet(){
   const a=num($('fAmt').value),n=Math.max(2,Math.min(60,F.n));
   $('repHint').textContent=F.rep==='inst'?(a?`매월 약 ${won(Math.floor(a/n))}씩 ${n}번, 내용 뒤에 (1/${n})처럼 붙어요.`:'총액을 넣으면 매월 금액을 보여드려요.'):F.rep==='rep'?`같은 금액을 ${n}개월 동안 매월 같은 날에 기록해요.`:'';
 }
-$$('.typ button').forEach(b=>b.addEventListener('click',()=>{if(F.type!==b.dataset.ty){F.type=b.dataset.ty;F.cat=''}drawSheet()}));
+$$('.typ button').forEach(b=>b.addEventListener('click',()=>{if(F.type!==b.dataset.ty){F.type=b.dataset.ty;F.cat='';if(ED.box&&ED.box.id==='shEdCat')shEdClose()}drawSheet()}));
 $('fCat').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;F.cat=b.dataset.c;drawSheet();if(!num($('fAmt').value))$('fAmt').focus()});
 $('fPay').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;F.pay=b.dataset.p;drawSheet()});
 $('repBtn').addEventListener('click',()=>{$('repPan').hidden=!$('repPan').hidden});
