@@ -141,6 +141,16 @@ input,select{font:16px "IBM Plex Sans KR",sans-serif;color:var(--ink);background
 .edl{display:grid;grid-template-columns:3.2em minmax(0,1fr) 44px 44px;gap:6px;align-items:center;margin-bottom:6px}
 .edl input{height:42px}.edl .e{text-align:center;padding:0}
 .edl button{height:42px;border:1px solid var(--line);border-radius:8px;color:var(--mute)}
+.edl .eb{font-size:22px;color:var(--ink);background:var(--card)}
+.edl .eb.on{border-color:var(--acc);outline:2px solid var(--acc)}
+.picker{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;margin:0 0 10px}
+.picker h3{font-size:13px;font-weight:500;color:var(--mute);margin:8px 2px 4px}
+.picker h3:first-child{margin-top:0}
+.pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:4px}
+.pg button{height:44px;font-size:24px;border-radius:8px;border:1px solid transparent}
+.pg button:hover,.pg button[aria-pressed=true]{background:var(--card);border-color:var(--acc)}
+.pcus{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;margin-top:10px}
+.pcus button{height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;font-size:14px}
 .bar2{display:grid;grid-template-columns:6em minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;font-size:14px}
 .bar2 .t{height:10px;background:var(--soft);border-radius:3px;overflow:hidden}.bar2 .t b{display:block;height:100%;background:var(--ink)}
 .bar2 .t b.neg{background:var(--exp)}
@@ -593,15 +603,32 @@ $('inc').addEventListener('input',()=>{fmtIn($('inc'));S.set.income=num($('inc')
 $('goal').addEventListener('input',()=>{S.set.goal=Math.min(100,Math.max(0,Math.round(+$('goal').value||0)));render();saveSet()});
 $('presets').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;S.set.goal=+b.dataset.p;fillSet();render();saveSet()});
 // category editor
-let ED={t:'exp',w:null};
-function edStart(){ED.w=ED.t==='pay'?S.prefs.pay.map(n=>['',n]):S.prefs[ED.t].map(x=>x.slice())}
+let ED={t:'exp',w:null,pick:-1};
+const ICONS=[['음식·카페','🍜🍚🍱🍣🍕🍔🍗🥗🍝🥘🍲🍳🥐🍞🍰🍩🍪🍦☕🧋🍵🥤🍺🍷🍶🥂🍎🍓'],
+ ['교통·여행','🚖🚕🚗🚙🚌🚇🚄🚅✈️🛫🚢⛽🅿️🚲🛴🧳🏨🗺️🏝️⛰️🎡'],
+ ['생활·쇼핑','🛒🏪🛍️🧥👕👖👗👟👜💄💅💈🪑🛋️🧺🧴🧻🧹🪥💡🔧📦🎀'],
+ ['집·통신','🏠🏡🏢🔑📱💻📺📶☎️💧🔥⚡🧾'],
+ ['건강·운동','🧘🏼🏃🏋️🚴⚽🏀🎾🏊💊🏥🩺🦷👓😷'],
+ ['문화·교육','🖼️🎬🎮🎧🎤🎨🎭📚📙📖✏️🎓🧑‍💻🎵🎸📷🎫'],
+ ['사람·마음','❤️💕💑👫👵🏻👴🏻👶🐶🐱🎁🎂💐🙏🎉💌'],
+ ['돈·수입','💰💵💴💳🏦🤑🏅🏆📈📉🪙💸🧧🏧']];
+const seg=s=>Array.from(new Intl.Segmenter?new Intl.Segmenter('ko',{granularity:'grapheme'}).segment(s):[...s],x=>x.segment||x);
+function edStart(){ED.w=ED.t==='pay'?S.prefs.pay.map(n=>['',n]):S.prefs[ED.t].map(x=>x.slice());ED.pick=-1}
+function pickerHTML(cur){return `<div class="picker" role="group" aria-label="아이콘 고르기">${ICONS.map(([g,str])=>`<h3>${g}</h3><div class="pg">${seg(str).map(x=>`<button type="button" data-ic="${esc(x)}" aria-pressed="${x===cur}">${esc(x)}</button>`).join('')}</div>`).join('')}
+  <div class="pcus"><input id="icCus" maxlength="8" placeholder="직접 입력 (휴대폰 이모지 키보드)" value=""><button type="button" id="icCusOk">적용</button><button type="button" data-ic="">아이콘 없음</button></div></div>`}
 function drawEd(){if(!ED.w)edStart();for(const b of $('edType').children)b.setAttribute('aria-pressed',b.dataset.t===ED.t);
-  $('edList').innerHTML=ED.w.map(([e,n],i)=>`<div class="edl" data-i="${i}">${ED.t==='pay'?'<span></span>':`<input class="e" value="${esc(e)}" maxlength="4" aria-label="아이콘">`}<input class="nm" value="${esc(n)}" maxlength="16" aria-label="이름"><button type="button" data-up="${i}" aria-label="위로">↑</button><button type="button" data-rm="${i}" aria-label="삭제">✕</button></div>`).join('')}
-function edRead(){for(const r of $$('#edList .edl')){const i=+r.dataset.i,e=r.querySelector('.e'),n=r.querySelector('.nm');ED.w[i]=[e?e.value.trim():'',n.value.trim()]}}
+  $('edList').innerHTML=ED.w.map(([e,n],i)=>`<div class="edl" data-i="${i}">${ED.t==='pay'?'<span></span>':`<button type="button" class="eb${ED.pick===i?' on':''}" data-pk="${i}" aria-label="아이콘 바꾸기">${e?esc(e):'＋'}</button>`}<input class="nm" value="${esc(n)}" maxlength="16" aria-label="이름"><button type="button" data-up="${i}" aria-label="위로">↑</button><button type="button" data-rm="${i}" aria-label="삭제">✕</button></div>${ED.pick===i?pickerHTML(e):''}`).join('')}
+function edRead(){for(const r of $$('#edList .edl')){const i=+r.dataset.i,n=r.querySelector('.nm');ED.w[i][1]=n.value.trim()}}
 $('edType').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;ED.t=b.dataset.t;edStart();drawEd()});
-$('edList').addEventListener('click',e=>{const u=e.target.closest('[data-up]'),x=e.target.closest('[data-rm]');if(!u&&!x)return;edRead();
-  if(u){const i=+u.dataset.up;if(i>0)[ED.w[i-1],ED.w[i]]=[ED.w[i],ED.w[i-1]]}else ED.w.splice(+x.dataset.rm,1);drawEd()});
-$('edAdd').addEventListener('click',()=>{edRead();ED.w.push(['','']);drawEd();const l=$$('#edList .nm');l[l.length-1].focus()});
+$('edList').addEventListener('click',e=>{
+  const pk=e.target.closest('[data-pk]'),ic=e.target.closest('[data-ic]'),ok=e.target.closest('#icCusOk'),u=e.target.closest('[data-up]'),x=e.target.closest('[data-rm]');
+  if(!pk&&!ic&&!ok&&!u&&!x)return;edRead();
+  if(pk){const i=+pk.dataset.pk;ED.pick=ED.pick===i?-1:i}
+  else if(ic||ok){const v=ic?ic.dataset.ic:seg($('icCus').value.trim()).slice(0,2).join('');if(ED.pick>=0)ED.w[ED.pick][0]=v;ED.pick=-1}
+  else if(u){const i=+u.dataset.up;if(i>0)[ED.w[i-1],ED.w[i]]=[ED.w[i],ED.w[i-1]];ED.pick=-1}
+  else{ED.w.splice(+x.dataset.rm,1);ED.pick=-1}
+  drawEd();if(pk&&ED.pick>=0){const r=$('edList').querySelector('.picker');r&&r.scrollIntoView({block:'nearest',behavior:'smooth'})}});
+$('edAdd').addEventListener('click',()=>{edRead();ED.w.push(['','']);ED.pick=ED.w.length-1;drawEd();const l=$$('#edList .nm');l[l.length-1].focus()});
 $('edSave').addEventListener('click',async()=>{edRead();const w=ED.w.filter(x=>x[1]);const seen=new Set(),u=w.filter(x=>!seen.has(x[1])&&seen.add(x[1]));
   if(!u.length){toast('하나 이상 남겨 주세요');return}
   if(ED.t==='pay')S.prefs.pay=u.map(x=>x[1]);else S.prefs[ED.t]=u;ED.w=null;
