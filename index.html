@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#1f2125">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="가계부">
-<script>try{var z=+localStorage.getItem("savings-ledger-zoom");document.documentElement.style.zoom=(z>=70&&z<=130?z:90)/100}catch(e){document.documentElement.style.zoom=.9}</script>
+<script>try{var th=localStorage.getItem("savings-ledger-theme");if(th==="light"||th==="dark")document.documentElement.dataset.theme=th}catch(e){}try{var z=+localStorage.getItem("savings-ledger-zoom");document.documentElement.style.zoom=(z>=70&&z<=130?z:90)/100}catch(e){document.documentElement.style.zoom=.9}</script>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Inter+Tight:wght@500;600;700&display=swap" rel="stylesheet">
@@ -101,6 +101,13 @@ input,select{font:16px "IBM Plex Sans KR",sans-serif;color:var(--ink);background
 .kv b{font-family:"Inter Tight","IBM Plex Sans KR";font-weight:600;white-space:nowrap}
 .kv.hl b{font-size:19px}
 /* stats */
+.pmenu{position:absolute;right:12px;top:60px;z-index:7;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);display:grid;min-width:150px;overflow:hidden}
+#v-stats{position:relative}
+.pmenu button{height:48px;padding:0 18px;text-align:left;font-size:16px;border-bottom:1px solid var(--line)}
+.pmenu button:last-child{border-bottom:0}
+.pmenu button[aria-checked=true]{color:var(--acc);font-weight:700}
+.crange{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:4px 12px 10px}
+.crange span{color:var(--mute)}
 .stt{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line)}
 .stt button{height:50px;font-size:16px;color:var(--mute);border-bottom:3px solid transparent}
 .stt button[aria-pressed=true]{color:var(--ink);font-weight:700;border-bottom-color:var(--acc)}
@@ -157,8 +164,8 @@ input,select{font:16px "IBM Plex Sans KR",sans-serif;color:var(--ink);background
 .bar2 .t{height:10px;background:var(--soft);border-radius:3px;overflow:hidden}.bar2 .t b{display:block;height:100%;background:var(--ink)}
 .bar2 .t b.neg{background:var(--exp)}
 /* bottom nav + fab */
-nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom)}
-nav.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:62px;color:var(--mute);text-decoration:none;font-size:13px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:62px;color:var(--mute);text-decoration:none;font-size:12px;white-space:nowrap}
 nav.tabs svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 nav.tabs a[aria-current=page]{color:var(--acc);font-weight:700}
 .fab{position:fixed;right:max(18px,calc(50% - 342px));bottom:calc(80px + env(safe-area-inset-bottom));z-index:9;width:62px;height:62px;border-radius:50%;background:var(--acc);color:#fff;font-size:34px;line-height:1;box-shadow:0 6px 18px rgba(0,0,0,.3)}
@@ -218,7 +225,9 @@ nav.tabs a[aria-current=page]{color:var(--acc);font-weight:700}
 
 <!-- 통계 -->
 <div class="view" id="v-stats" hidden>
-  <header class="hd"><button class="nv" id="sPrev" aria-label="이전">‹</button><h1 id="sLab">—</h1><button class="nv" id="sNext" aria-label="다음">›</button><span class="sp"></span><button class="seg" id="sMode">월간 ▾</button></header>
+  <header class="hd"><button class="nv" id="sPrev" aria-label="이전">‹</button><h1 id="sLab">—</h1><button class="nv" id="sNext" aria-label="다음">›</button><span class="sp"></span><button class="seg" id="sMode" aria-haspopup="true" aria-expanded="false">월간 ▾</button></header>
+  <div class="pmenu" id="pMenu" hidden role="menu"><button role="menuitem" data-m="w">주간</button><button role="menuitem" data-m="m">월간</button><button role="menuitem" data-m="y">연간</button><button role="menuitem" data-m="c">기간 설정</button></div>
+  <div class="crange" id="cRange" hidden><input type="date" id="cFrom" aria-label="시작일"><span>~</span><input type="date" id="cTo" aria-label="종료일"></div>
   <nav class="stt" id="stt"><button data-t="inc">수입 <span class="n" id="stInc"></span></button><button data-t="exp">지출 <span class="n" id="stExp"></span></button></nav>
   <div class="fig" id="pieFig"><svg id="pie"></svg></div>
   <div id="cList"></div>
@@ -247,9 +256,6 @@ nav.tabs a[aria-current=page]{color:var(--acc);font-weight:700}
 <!-- 목표설정 -->
 <div class="view" id="v-goal" hidden>
   <header class="hd"><button class="nv yp" aria-label="이전 연도">‹</button><h1 class="yl">—</h1><button class="nv yn" aria-label="다음 연도">›</button><span class="sp"></span></header>
-  <section class="cardx"><h2>글씨 크기</h2>
-    <div class="chips" id="zoomSel"><button type="button" class="chip" data-z="75">아주 작게</button><button type="button" class="chip" data-z="85">작게</button><button type="button" class="chip" data-z="90">보통</button><button type="button" class="chip" data-z="100">크게</button><button type="button" class="chip" data-z="115">아주 크게</button></div>
-    <p class="help">화면 전체의 글씨와 버튼 크기가 함께 바뀌어요. 이 기기에만 저장돼요.</p></section>
   <section class="cardx"><div class="glab" id="gLab">올해 목표 저축액</div><div class="big2 n" id="gBig">—</div><div class="glab" id="gSub"></div></section>
   <section class="cardx" id="calcCard"><h2>실수령액 계산기</h2>
     <div class="grid2">
@@ -272,6 +278,17 @@ nav.tabs a[aria-current=page]{color:var(--acc);font-weight:700}
     <table class="tbl" id="gTbl" style="margin-top:10px"></table>
     <p class="help">연도마다 따로 저장돼요. 새해에 처음 열면 작년 값을 가져와요.</p>
   </section>
+</div>
+
+<!-- 설정 -->
+<div class="view" id="v-settings" hidden>
+  <header class="hd"><h1 style="padding-left:12px">설정</h1></header>
+  <section class="cardx"><h2>글씨 크기</h2>
+    <div class="chips" id="zoomSel"><button type="button" class="chip" data-z="75">아주 작게</button><button type="button" class="chip" data-z="85">작게</button><button type="button" class="chip" data-z="90">보통</button><button type="button" class="chip" data-z="100">크게</button><button type="button" class="chip" data-z="115">아주 크게</button></div>
+    <p class="help">화면 전체의 글씨와 버튼 크기가 함께 바뀌어요. 이 기기에만 저장돼요.</p></section>
+  <section class="cardx"><h2>화면 모드</h2>
+    <div class="chips" id="themeSel"><button type="button" class="chip" data-th="auto">휴대폰 설정 따라가기</button><button type="button" class="chip" data-th="light">화이트 모드</button><button type="button" class="chip" data-th="dark">다크 모드</button></div>
+    <p class="help">이 기기에만 저장돼요.</p></section>
   <section class="cardx"><h2>편한가계부 엑셀 가져오기</h2>
     <p class="glab">편한가계부 → 결산 → 메일로 엑셀파일 내보내기로 받은 파일(.xlsx)을 고르세요. 지금 기록은 그대로 두고 더해요. 같은 파일을 두 번 넣어도 중복되지 않아요.</p>
     <label class="btn" style="display:grid;place-items:center;cursor:pointer;margin-top:10px">엑셀 파일 고르기<input type="file" id="xlLoad" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label>
@@ -299,6 +316,7 @@ nav.tabs a[aria-current=page]{color:var(--acc);font-weight:700}
   <a href="#stats" data-t="stats"><svg viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/></svg>통계</a>
   <a href="#assets" data-t="assets"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg>자산</a>
   <a href="#goal" data-t="goal"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6" fill="currentColor"/></svg>목표설정</a>
+  <a href="#settings" data-t="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>설정</a>
 </nav>
 
 <!-- 입력 시트 -->
@@ -348,8 +366,8 @@ const ymk=(y,m)=>y+'-'+pad(m+1);
 const dim=(y,m)=>new Date(y,m+1,0).getDate();
 const addM=(ds,k)=>{const y=+ds.slice(0,4),m=+ds.slice(5,7)-1,d=+ds.slice(8,10),t=new Date(y,m+k,1);return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(Math.min(d,dim(t.getFullYear(),t.getMonth())))};
 const tlabel=t=>{if(!t)return'';const h=+t.slice(0,2),mm=t.slice(3,5);return (h<12?'오전 ':'오후 ')+((h%12)||12)+':'+mm};
-const TABS=['ledger','stats','assets','goal'];
-const S={tab:'ledger',sub:'daily',y:NOW.getFullYear(),m:NOW.getMonth(),set:{income:0,goal:50},entries:[],assets:[],prefs:JSON.parse(JSON.stringify(DEF)),ready:false,q:'',sel:null,sm:'m',sy:NOW.getFullYear(),smo:NOW.getMonth(),st:'exp',open:null,atype:ATYPES[0],aedit:null,lastPay:null,lastType:'exp'};
+const TABS=['ledger','stats','assets','goal','settings'];
+const S={tab:'ledger',sub:'daily',y:NOW.getFullYear(),m:NOW.getMonth(),set:{income:0,goal:50},entries:[],assets:[],prefs:JSON.parse(JSON.stringify(DEF)),ready:false,q:'',sel:null,sm:'m',sy:NOW.getFullYear(),smo:NOW.getMonth(),sd:TODAY,cf:TODAY.slice(0,8)+'01',ct:TODAY,st:'exp',open:null,atype:ATYPES[0],aedit:null,lastPay:null,lastType:'exp'};
 let db=null,uid=null,col=null,unSet=null,mode='init',local={sets:{}};
 const LS='savings-ledger-v1';
 
@@ -391,7 +409,7 @@ async function boot(){
   if(local.sets[S.y])else_set();
   fillSet();S.ready=true;render();
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
-  note('기록은 이 휴대폰(브라우저)에만 저장돼요. 기기를 바꾸거나 앱을 지우기 전에 목표설정 탭 맨 아래에서 백업 파일을 저장해 두세요.');
+  note('기록은 이 휴대폰(브라우저)에만 저장돼요. 기기를 바꾸거나 앱을 지우기 전에 설정 탭에서 백업 파일을 저장해 두세요.');
 }
 function else_set(){S.set=Object.assign({},local.sets[S.y])}
 // ---------- helpers
@@ -426,7 +444,7 @@ window.addEventListener('hashchange',showTab);
 function render(){
   for(const s of $$('.yl'))s.textContent=S.y+'년';
   const c=calc();
-  if(S.tab==='ledger')rLedger(c);else if(S.tab==='stats')rStats(c);else if(S.tab==='assets')rAssets(c);else rGoal(c);
+  if(S.tab==='ledger')rLedger(c);else if(S.tab==='stats')rStats(c);else if(S.tab==='assets')rAssets(c);else if(S.tab==='goal')rGoal(c);else rSettings();
 }
 
 // ---------- ledger
@@ -532,9 +550,23 @@ function pieSVG(items,total){
 }
 let pieData=[[],0];
 const pieRO=new ResizeObserver(()=>{if(S.tab==='stats')pieSVG(pieData[0],pieData[1])});pieRO.observe($('pieFig'));
+const dstr=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pdate=x=>new Date(+x.slice(0,4),+x.slice(5,7)-1,+x.slice(8,10));
+function sRange(){
+  if(S.sm==='m'){const k=ymk(S.sy,S.smo);return [k+'-01',k+'-'+pad(dim(S.sy,S.smo))]}
+  if(S.sm==='y')return [S.sy+'-01-01',S.sy+'-12-31'];
+  if(S.sm==='w'){const d=pdate(S.sd),a=new Date(d.getFullYear(),d.getMonth(),d.getDate()-d.getDay());return [dstr(a),dstr(new Date(a.getFullYear(),a.getMonth(),a.getDate()+6))]}
+  return S.cf<=S.ct?[S.cf,S.ct]:[S.ct,S.cf];
+}
+const MODE={w:'주간',m:'월간',y:'연간',c:'기간 설정'};
+const sdot=x=>x.slice(2).replace(/-/g,'.');
 function rStats(c){
-  const L=S.sm==='m'?inMonth(S.sy,S.smo):inYear(S.sy);
-  $('sLab').textContent=S.sm==='m'?`${S.sy}년 ${S.smo+1}월`:`${S.sy}년`;$('sMode').textContent=(S.sm==='m'?'월간':'연간')+' ▾';
+  const [A,B]=sRange(),L=S.entries.filter(e=>e.date&&e.date>=A&&e.date<=B);
+  $('sLab').textContent=S.sm==='m'?`${S.sy}년 ${S.smo+1}월`:S.sm==='y'?`${S.sy}년`:`${sdot(A)} ~ ${sdot(B)}`;
+  $('sMode').textContent=MODE[S.sm]+' ▾';
+  for(const b of $('pMenu').children)b.setAttribute('aria-checked',b.dataset.m===S.sm);
+  $('cRange').hidden=S.sm!=='c';if(S.sm==='c'){if(document.activeElement!==$('cFrom'))$('cFrom').value=S.cf;if(document.activeElement!==$('cTo'))$('cTo').value=S.ct}
+  $('sLab').style.fontSize=S.sm==='w'||S.sm==='c'?'17px':'';
   const ti=tot(L,'inc'),tx=tot(L,'exp');$('stInc').textContent=won(ti);$('stExp').textContent=won(tx);
   for(const b of $('stt').children)b.setAttribute('aria-pressed',b.dataset.t===S.st);
   const by={};L.filter(e=>e.type===S.st).forEach(e=>by[e.cat]=(by[e.cat]||0)+(+e.amount||0));
@@ -543,10 +575,10 @@ function rStats(c){
   $('cList').innerHTML=items.length?items.map(([k,v,e],i)=>{let det='';if(S.open===k){det=`<div class="cdet">${sortE(L.filter(x=>x.type===S.st&&x.cat===k)).map(rowHTML).join('')}</div>`}
     return `<button class="crow" data-c="${esc(k)}"><span class="pill" style="background:${COLORS[i%COLORS.length]}">${Math.round(v/T*100)}%</span><span class="nm">${esc(e)} ${esc(k)}</span><span class="am n">${won(v)}</span></button>${det}`}).join(''):'<p class="empty">데이터가 없어요.</p>';
   // goal strip
-  const yc=S.sy===S.y?c:null,kv=(k,v,cl)=>`<div class="kv"><span>${esc(k)}</span><b class="${cl||''}">${esc(v)}</b></div>`;
-  if(yc&&c.inc){const pc=c.cap*c.el,d=pc-c.spent,proj=c.el?(1-(c.spent/c.el)/c.inc)*100:0,real=c.got?(c.got-c.spent)/c.got*100:null;
-    $('sGoal').innerHTML=`<h2>${c.y}년 목표 저축률 ${c.goal}%</h2>${kv('실수령액 대비 지출률',c.sp.toFixed(1)+'% / 한도 '+c.capPct+'%',c.sp>c.capPct?'exp':'')}${c.isCur?kv('오늘까지 기준선 대비',man(Math.abs(d))+(d>=0?' 여유':' 초과'),d<0?'exp':'')+kv('이대로 가면 연 저축률',Math.round(proj)+'%',proj<c.goal?'exp':''):''}${kv('기록된 수입 기준 실제 저축률',real==null?'수입 기록 없음':Math.round(real)+'%',real!=null&&real<c.goal?'exp':'')}`;$('sGoal').hidden=false}
-  else{$('sGoal').hidden=S.sy!==S.y||!!c.inc;$('sGoal').innerHTML='<h2>목표가 아직 없어요</h2><p class="glab"><a href="#goal" style="color:var(--inc)">목표설정</a>에서 실수령액과 저축률을 넣으면 여기서 비교해 드려요.</p>'}
+  const yc=(S.sm==='y'||S.sm==='m'?S.sy:+A.slice(0,4))===S.y?c:null,kv=(k,v,cl)=>`<div class="kv"><span>${esc(k)}</span><b class="${cl||''}">${esc(v)}</b></div>`;
+  if(yc&&c.inc){const pc=c.cap*c.el,d=pc-c.spent,proj=c.el?(1-(c.spent/c.el)/c.inc)*100:0,cap2=(1-(c.spent+c.cap*(1-c.el))/c.inc)*100,stop=(1-c.spent/c.inc)*100,real=c.got?(c.got-c.spent)/c.got*100:null;
+    $('sGoal').innerHTML=`<h2>${c.y}년 목표 저축률 ${c.goal}%</h2>${kv('실수령액 대비 지출률',c.sp.toFixed(1)+'% / 한도 '+c.capPct+'%',c.sp>c.capPct?'exp':'')}${c.isCur?kv('오늘까지 기준선 대비',man(Math.abs(d))+(d>=0?' 여유':' 초과'),d<0?'exp':'')+kv('지금 페이스로 연말까지 쓰면',Math.round(proj)+'%',proj<c.goal?'exp':'')+kv('남은 기간 한도만큼만 쓰면',Math.round(cap2)+'%',cap2<c.goal?'exp':'')+kv('지금부터 한 푼도 안 쓰면',Math.round(stop)+'%',stop<c.goal?'exp':''):''}${kv('기록된 수입 기준 실제 저축률',real==null?'수입 기록 없음':Math.round(real)+'%',real!=null&&real<c.goal?'exp':'')}${c.isCur?'<p class="help">모두 올해 실수령액 기준 연 저축률이에요. 지금 페이스 = 올해 지금까지 하루 평균만큼 남은 날도 쓴다고 가정해요.</p>':''}`;$('sGoal').hidden=false}
+  else{$('sGoal').hidden=!yc||!!c.inc;$('sGoal').innerHTML='<h2>목표가 아직 없어요</h2><p class="glab"><a href="#goal" style="color:var(--inc)">목표설정</a>에서 실수령액과 저축률을 넣으면 여기서 비교해 드려요.</p>'}
   // months
   const show=S.sm==='y'&&S.st==='exp';$('sMonths').hidden=!show;
   if(show){const mv=Array.from({length:12},(_,i)=>tot(inMonth(S.sy,i),'exp')),inc=S.sy===S.y?c.inc:0,mb=inc?c.cap/12:0,top=Math.max(mb,...mv,1);
@@ -554,8 +586,16 @@ function rStats(c){
     $('months').innerHTML=mv.map((v,i)=>`<div class="mo"><div class="bx"><div class="col${mb&&v>mb?' over':mb?' ok':''}" style="height:${(v/top*100).toFixed(1)}%"></div>${mb?`<i class="bl" style="bottom:${(mb/top*100).toFixed(1)}%"></i>`:''}</div><span class="ml">${i+1}</span></div>`).join('')}
 }
 $('stt').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){S.st=b.dataset.t;S.open=null;render()}});
-$('sMode').addEventListener('click',()=>{S.sm=S.sm==='m'?'y':'m';S.open=null;render()});
-function shiftS(k){if(S.sm==='y')S.sy+=k;else{let m=S.smo+k;if(m<0){m=11;S.sy--}if(m>11){m=0;S.sy++}S.smo=m}S.open=null;render()}
+function pm(open){$('pMenu').hidden=!open;$('sMode').setAttribute('aria-expanded',open)}
+$('sMode').addEventListener('click',e=>{e.stopPropagation();pm($('pMenu').hidden)});
+document.addEventListener('click',e=>{if(!$('pMenu').hidden&&!e.target.closest('#pMenu'))pm(false)});
+$('pMenu').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;
+  if(m==='w'&&S.sm!=='w'){S.sd=S.sm==='m'&&ymk(S.sy,S.smo)!==TODAY.slice(0,7)?ymk(S.sy,S.smo)+'-01':S.sm==='y'&&S.sy!==NOW.getFullYear()?S.sy+'-01-01':TODAY}
+  if(m==='c'&&S.sm!=='c'){const [a,b2]=sRange();S.cf=a;S.ct=b2}
+  if((m==='m'||m==='y')&&(S.sm==='w'||S.sm==='c')){const a=sRange()[0];S.sy=+a.slice(0,4);S.smo=+a.slice(5,7)-1}
+  S.sm=m;S.open=null;pm(false);render();if(m==='c')$('cFrom').focus()});
+for(const id of ['cFrom','cTo'])$(id).addEventListener('change',()=>{const v=$(id).value;if(!v)return;id==='cFrom'?S.cf=v:S.ct=v;S.open=null;render()});
+function shiftS(k){if(S.sm==='w'){const d=pdate(S.sd);S.sd=dstr(new Date(d.getFullYear(),d.getMonth(),d.getDate()+7*k))}else if(S.sm==='c'){const [a,b]=sRange(),n=Math.round((pdate(b)-pdate(a))/864e5)+1;S.cf=dstr(new Date(pdate(a).getTime()+k*n*864e5));S.ct=dstr(new Date(pdate(b).getTime()+k*n*864e5))}else if(S.sm==='y')S.sy+=k;else{let m=S.smo+k;if(m<0){m=11;S.sy--}if(m>11){m=0;S.sy++}S.smo=m}S.open=null;render()}
 $('sPrev').addEventListener('click',()=>shiftS(-1));$('sNext').addEventListener('click',()=>shiftS(1));
 $('cList').addEventListener('click',e=>{const r=e.target.closest('.row[data-id]');if(r){const x=S.entries.find(z=>z.id===r.dataset.id);if(x)openSheet(x);return}
   const b=e.target.closest('.crow');if(b){S.open=S.open===b.dataset.c?null:b.dataset.c;render()}});
@@ -605,8 +645,9 @@ function rGoal(c){
   $('presets').innerHTML=[30,40,50,60,70].map(p=>`<button type="button" class="chip" data-p="${p}" aria-pressed="${S.set.goal===p}">${p}%</button>`).join('');
   const r=(k,v,h)=>`<tr${h?' class="hl"':''}><th>${esc(k)}</th><td class="n">${c.inc?esc(v):'—'}</td></tr>`;
   $('gTbl').innerHTML=[r('목표 저축액 (연)',won(save),1),r('목표 저축액 (월)',won(save/12)),r('지출 한도 (연)',won(c.cap),1),r('지출 한도 (월)',won(c.cap/12)),r('지출 한도 (하루)',won(c.cap/c.dy))].join('');
-  rCalc();if(!ED.box||ED.box.id!=='edList'){ED={t:ED.t==='pay'||ED.t==='inc'?ED.t:'exp',w:null,pick:-1,box:$('edList')}}drawEd();bkInfo();
+  rCalc();
 }
+function rSettings(){if(!ED.box||ED.box.id!=='edList'){ED={t:ED.t==='pay'||ED.t==='inc'?ED.t:'exp',w:null,pick:-1,box:$('edList')}}drawEd();bkInfo();drawZ();drawTh()}
 $('inc').addEventListener('input',()=>{fmtIn($('inc'));S.set.income=num($('inc').value);render();saveSet()});
 $('goal').addEventListener('input',()=>{S.set.goal=Math.min(100,Math.max(0,Math.round(+$('goal').value||0)));render();saveSet()});
 $('presets').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;S.set.goal=+b.dataset.p;fillSet();render();saveSet()});
@@ -766,6 +807,13 @@ function drawZ(){const z=getZ();for(const b of $('zoomSel').children)b.setAttrib
 $('zoomSel').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(!b)return;const z=+b.dataset.z;try{localStorage.setItem('savings-ledger-zoom',z)}catch(x){}
   document.documentElement.style.zoom=z/100;drawZ();if(S.tab==='stats')pieSVG(pieData[0],pieData[1])});
 drawZ();
+const getTh=()=>{try{const t=localStorage.getItem('savings-ledger-theme');return t==='light'||t==='dark'?t:'auto'}catch(e){return 'auto'}};
+function applyTh(){const t=getTh(),r=document.documentElement;if(t==='auto')delete r.dataset.theme;else r.dataset.theme=t;
+  const dark=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);const m=document.querySelector('meta[name=theme-color]');if(m)m.content=dark?'#1f2125':'#f3f4f6'}
+function drawTh(){const t=getTh();for(const b of $('themeSel').children)b.setAttribute('aria-pressed',b.dataset.th===t)}
+$('themeSel').addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(!b)return;try{b.dataset.th==='auto'?localStorage.removeItem('savings-ledger-theme'):localStorage.setItem('savings-ledger-theme',b.dataset.th)}catch(x){}applyTh();drawTh();if(S.tab==='stats')pieSVG(pieData[0],pieData[1])});
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTh)}catch(e){}
+applyTh();drawTh();
 
 // ---------- backup
 function bkInfo(){const t=localStorage.getItem('savings-ledger-bk');$('bkInfo').textContent=`기록 ${S.entries.length}건 · 자산 ${S.assets.length}개`+(t?` · 마지막 백업 ${t}`:' · 아직 백업한 적 없어요')}
