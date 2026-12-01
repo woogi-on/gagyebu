@@ -1,5 +1,5 @@
 // 저축률 가계부 — 오프라인에서도 열리도록 앱 파일을 저장해 둡니다.
-const CACHE = 'gagyebu-v7';
+const CACHE = 'gagyebu-v9';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));

@@ -203,6 +203,13 @@ nav.tabs a[aria-current=page]{color:var(--acc);font-weight:700}
 #toast button{color:inherit;text-decoration:underline;font-weight:600;min-height:36px}
 .note{font-size:12px;color:var(--mute);padding:14px 16px}
 .view[hidden]{display:none}
+.ibar{position:fixed;left:8px;right:8px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:15;max-width:704px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);display:grid;grid-template-columns:44px minmax(0,1fr) auto 36px;gap:10px;align-items:center;padding:10px 10px 10px 12px}
+.ibar img{border-radius:10px}
+.ibar b{display:block;font-size:15px}.ibar span{display:block;font-size:12px;color:var(--mute)}
+.ibar .btn{height:40px;width:auto;padding:0 16px;font-size:15px}
+.ibx{height:36px;color:var(--mute);font-size:16px}
+body.hasbar .fab{bottom:calc(150px + env(safe-area-inset-bottom))}
+#ihText ol{margin:0;padding-left:20px;line-height:1.9}
 @media(max-width:420px){.mrow,.wrow{grid-template-columns:minmax(0,1fr) 7.2em 7.2em;gap:8px}.wrow{padding-left:24px}.row{grid-template-columns:6.2em minmax(0,1fr) auto;gap:8px;padding:10px 12px}.dh{padding:10px 12px;gap:8px}.dh .n{min-width:0}.cell{min-height:64px;font-size:11px}.gridc button{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.meter .fill,#toast{transition:none}}
 </style></head><body>
@@ -283,6 +290,12 @@ nav.tabs a[aria-current=page]{color:var(--acc);font-weight:700}
 <!-- 설정 -->
 <div class="view" id="v-settings" hidden>
   <header class="hd"><h1 style="padding-left:12px">설정</h1></header>
+  <section class="cardx"><h2>앱 공유 · 설치</h2>
+    <p class="glab">링크를 받은 사람이 열면 "앱을 설치할까요?"가 떠서 바로 설치할 수 있어요. 받은 사람은 빈 가계부로 시작하고, 내 기록은 보내지지 않아요.</p>
+    <div class="kv"><span>앱 주소</span><b id="appUrl" style="font-size:13px;overflow-wrap:anywhere;white-space:normal;text-align:right"></b></div>
+    <div class="grid2" style="margin-top:10px"><button type="button" class="btn" id="shareBtn">링크 보내기</button><button type="button" class="btn ghost" id="instBtn">이 기기에 설치</button></div>
+    <p class="help" id="instState"></p>
+  </section>
   <section class="cardx"><h2>글씨 크기</h2>
     <div class="chips" id="zoomSel"><button type="button" class="chip" data-z="75">아주 작게</button><button type="button" class="chip" data-z="85">작게</button><button type="button" class="chip" data-z="90">보통</button><button type="button" class="chip" data-z="100">크게</button><button type="button" class="chip" data-z="115">아주 크게</button></div>
     <p class="help">화면 전체의 글씨와 버튼 크기가 함께 바뀌어요. 이 기기에만 저장돼요.</p></section>
@@ -341,14 +354,17 @@ nav.tabs a[aria-current=page]{color:var(--acc);font-weight:700}
   <button type="button" class="del" id="fDel" hidden>삭제</button>
  </div>
 </div>
+<div class="ibar" id="instBar" hidden role="dialog" aria-label="앱 설치"><img src="icon-192.png" alt="" width="44" height="44"><div><b>저축률 가계부 앱을 설치할까요?</b><span>홈 화면에서 바로 열 수 있어요.</span></div><button type="button" class="btn red" id="ibGo">설치</button><button type="button" class="ibx" id="ibNo" aria-label="닫기">✕</button></div>
+<div class="sheet" id="iosHelp" hidden role="dialog" aria-modal="true"><div class="sin" style="padding-top:max(20px,env(safe-area-inset-top))"><h2 style="margin:8px 0 14px">홈 화면에 추가하는 방법</h2>
+  <div class="cardx" style="margin:0 0 10px" id="ihText"></div><button type="button" class="btn" id="ihOk">알겠어요</button></div></div>
 <div id="toast" role="status"><span id="tMsg"></span><button id="tAct" hidden>되돌리기</button></div>
 
 <script>
 {
-const DEF={exp:[['🍜','식비'],['☕','공부용커피'],['🚕','교통/차량'],['🖼️','문화생활'],['🛒','마트/편의점'],['🧥','패션/미용'],['🪑','생활용품'],['🏠','주거/통신'],['🧘','건강'],['📙','교육'],['🎁','경조사/회비'],['👵','부모님'],['','기타'],['❤️','윤지'],['🚄','부산교통비']],
+const DEF={exp:[['🍜','식비'],['☕','카페/간식'],['🚕','교통/차량'],['🖼️','문화생활'],['🛒','마트/편의점'],['🧥','패션/미용'],['🪑','생활용품'],['🏠','주거/통신'],['🧘','건강'],['📙','교육'],['🎁','경조사/회비'],['👵','부모님'],['❤️','데이트'],['✈️','여행'],['','기타']],
   inc:[['💰','월급'],['💵','부수입'],['🤑','용돈'],['🏅','상여'],['🏦','금융소득'],['','기타']],
-  pay:['현금','NH농협카드','삼성카드','기업은행카드']};
-const LEGACY={'카페/간식':'식비','교통비':'교통/차량','경조사/선물':'경조사/회비'};
+  pay:['현금','체크카드','신용카드']};
+const LEGACY={'교통비':'교통/차량','경조사/선물':'경조사/회비'};
 const ATYPES=['현금/예금','적금','주식/ETF','연금','부동산','기타 자산','대출(부채)'],DEBT='대출(부채)';
 const COLORS=['#ff6f61','#ff9a4d','#ffcd45','#ffe600','#c3e84b','#6fd36c','#5ee6d6','#6aaee8','#a78bfa','#f08ad8','#f4a3a3','#9fb4c7','#d4a373','#b5e3b5','#ffd6a5'];
 const WD=['일','월','화','수','목','금','토'];
@@ -391,8 +407,11 @@ let aChain=Promise.resolve();
 function saveAssets(){render();if(mode==='db'){const items=S.assets.map(a=>Object.assign({},a));aChain=aChain.then(()=>db.doc(`data/users/${uid}/assets`).set({items})).catch(()=>toast('자산을 저장하지 못했어요'));return aChain}lsSave();return Promise.resolve()}
 async function savePrefs(){if(mode==='db')await db.doc(`data/users/${uid}/prefs`).set(prefsOut());else lsSave()}
 let setTimer=null,setChain=Promise.resolve();
-function saveSet(){clearTimeout(setTimer);const y=S.y;setTimer=setTimeout(()=>{const b={income:S.set.income,goal:S.set.goal};
-  if(mode==='db')setChain=setChain.then(()=>db.doc(`data/users/${uid}/set-${y}`).set(b)).catch(()=>toast('목표를 저장하지 못했어요'));else{local.sets[y]=b;lsSave()}},600)}
+function getSet(y){y=+y;const own=local.sets[y];if(own)return {income:+own.income||0,goal:own.goal==null?50:+own.goal,own:true};
+  const ks=Object.keys(local.sets).map(Number).filter(k=>k<y&&local.sets[k]&&+local.sets[k].income).sort((a,b)=>b-a);
+  if(ks.length){const o=local.sets[ks[0]];return {income:+o.income||0,goal:o.goal==null?50:+o.goal,own:false,from:ks[0]}}
+  return {income:0,goal:50,own:false}}
+function saveSet(){local.sets[S.y]={income:S.set.income,goal:S.set.goal};lsSave()}
 function fillSet(){$('inc').value=S.set.income?fmt(S.set.income):'';$('goal').value=S.set.goal}
 const typing=()=>[$('inc'),$('goal')].includes(document.activeElement);
 const takeSet=b=>({income:+b.income||0,goal:b.goal==null?50:+b.goal});
@@ -406,25 +425,25 @@ function subSet(){
 async function boot(){
   mode='local';
   try{const o=JSON.parse(localStorage.getItem(LS)||'{}');S.entries=(o.entries||[]).map(norm);local.sets=o.sets||{};S.assets=o.assets||[];if(o.prefs&&o.prefs.exp)S.prefs=P2(o.prefs)}catch(e){}
-  if(local.sets[S.y])else_set();
+  else_set();
   fillSet();S.ready=true;render();
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
   note('기록은 이 휴대폰(브라우저)에만 저장돼요. 기기를 바꾸거나 앱을 지우기 전에 설정 탭에서 백업 파일을 저장해 두세요.');
 }
-function else_set(){S.set=Object.assign({},local.sets[S.y])}
+function else_set(){const g=getSet(S.y);S.set={income:g.income,goal:g.goal}}
 // ---------- helpers
 const emo=(t,n)=>{const f=(S.prefs[t]||[]).find(x=>x[1]===n);return f?f[0]:''};
 const tot=(L,t)=>L.reduce((a,e)=>a+(e.type===t?(+e.amount||0):0),0);
 const inMonth=(y,m)=>{const k=ymk(y,m);return S.entries.filter(e=>e.date&&e.date.slice(0,7)===k)};
 const inYear=y=>S.entries.filter(e=>e.date&&e.date.slice(0,4)===String(y));
-function calc(){
-  const y=S.y,inc=S.set.income,goal=Math.min(100,Math.max(0,S.set.goal)),capPct=100-goal,cap=inc*capPct/100;
+function calc(yy){
+  const y=yy==null?S.y:+yy,G=getSet(y),inc=G.income,goal=Math.min(100,Math.max(0,G.goal)),capPct=100-goal,cap=inc*capPct/100;
   const E=inYear(y),spent=tot(E,'exp'),got=tot(E,'inc');
   const cy=NOW.getFullYear(),dy=((y%4===0&&y%100!==0)||y%400===0)?366:365;
   const doy=Math.floor((new Date(cy,NOW.getMonth(),NOW.getDate())-new Date(cy,0,1))/864e5)+1;
   const el=y<cy?1:y>cy?0:doy/dy,isCur=y===cy;
   const mm=isCur?NOW.getMonth():11,ms=tot(inMonth(y,mm),'exp'),mb=cap/12,ml=mb-ms,dl=isCur?dim(cy,mm)-NOW.getDate()+1:1;
-  return {y,inc,goal,capPct,cap,E,spent,got,el,isCur,cy,dy,left:cap-spent,sp:inc?spent/inc*100:0,mm,ms,mb,ml,dl};
+  return {own:G.own,from:G.from,y,inc,goal,capPct,cap,E,spent,got,el,isCur,cy,dy,left:cap-spent,sp:inc?spent/inc*100:0,mm,ms,mb,ml,dl};
 }
 function rowHTML(e){
   const t=e.title||e.memo||e.cat,meta=[tlabel(e.time),e.pay,e.title&&e.memo?e.memo:''].filter(Boolean).join('   ');
@@ -575,13 +594,13 @@ function rStats(c){
   $('cList').innerHTML=items.length?items.map(([k,v,e],i)=>{let det='';if(S.open===k){det=`<div class="cdet">${sortE(L.filter(x=>x.type===S.st&&x.cat===k)).map(rowHTML).join('')}</div>`}
     return `<button class="crow" data-c="${esc(k)}"><span class="pill" style="background:${COLORS[i%COLORS.length]}">${Math.round(v/T*100)}%</span><span class="nm">${esc(e)} ${esc(k)}</span><span class="am n">${won(v)}</span></button>${det}`}).join(''):'<p class="empty">데이터가 없어요.</p>';
   // goal strip
-  const yc=(S.sm==='y'||S.sm==='m'?S.sy:+A.slice(0,4))===S.y?c:null,kv=(k,v,cl)=>`<div class="kv"><span>${esc(k)}</span><b class="${cl||''}">${esc(v)}</b></div>`;
+  const syr=S.sm==='y'||S.sm==='m'?S.sy:+A.slice(0,4);c=calc(syr);const yc=c,kv=(k,v,cl)=>`<div class="kv"><span>${esc(k)}</span><b class="${cl||''}">${esc(v)}</b></div>`;
   if(yc&&c.inc){const pc=c.cap*c.el,d=pc-c.spent,proj=c.el?(1-(c.spent/c.el)/c.inc)*100:0,cap2=(1-(c.spent+c.cap*(1-c.el))/c.inc)*100,stop=(1-c.spent/c.inc)*100,real=c.got?(c.got-c.spent)/c.got*100:null;
-    $('sGoal').innerHTML=`<h2>${c.y}년 목표 저축률 ${c.goal}%</h2>${kv('실수령액 대비 지출률',c.sp.toFixed(1)+'% / 한도 '+c.capPct+'%',c.sp>c.capPct?'exp':'')}${c.isCur?kv('오늘까지 기준선 대비',man(Math.abs(d))+(d>=0?' 여유':' 초과'),d<0?'exp':'')+kv('지금 페이스로 연말까지 쓰면',Math.round(proj)+'%',proj<c.goal?'exp':'')+kv('남은 기간 한도만큼만 쓰면',Math.round(cap2)+'%',cap2<c.goal?'exp':'')+kv('지금부터 한 푼도 안 쓰면',Math.round(stop)+'%',stop<c.goal?'exp':''):''}${kv('기록된 수입 기준 실제 저축률',real==null?'수입 기록 없음':Math.round(real)+'%',real!=null&&real<c.goal?'exp':'')}${c.isCur?'<p class="help">모두 올해 실수령액 기준 연 저축률이에요. 지금 페이스 = 올해 지금까지 하루 평균만큼 남은 날도 쓴다고 가정해요.</p>':''}`;$('sGoal').hidden=false}
-  else{$('sGoal').hidden=!yc||!!c.inc;$('sGoal').innerHTML='<h2>목표가 아직 없어요</h2><p class="glab"><a href="#goal" style="color:var(--inc)">목표설정</a>에서 실수령액과 저축률을 넣으면 여기서 비교해 드려요.</p>'}
+    $('sGoal').innerHTML=`<h2>${c.y}년 목표 저축률 ${c.goal}%</h2><p class="glab" style="margin:-6px 0 6px">실수령액 ${esc(man(c.inc))}${c.own?'':c.from?` · ${c.from}년 설정을 이어서 쓰는 중`:''}</p>${kv('실수령액 대비 지출률',c.sp.toFixed(1)+'% / 한도 '+c.capPct+'%',c.sp>c.capPct?'exp':'')}${c.isCur?kv('오늘까지 기준선 대비',man(Math.abs(d))+(d>=0?' 여유':' 초과'),d<0?'exp':'')+kv('지금 페이스로 연말까지 쓰면',Math.round(proj)+'%',proj<c.goal?'exp':'')+kv('남은 기간 한도만큼만 쓰면',Math.round(cap2)+'%',cap2<c.goal?'exp':'')+kv('지금부터 한 푼도 안 쓰면',Math.round(stop)+'%',stop<c.goal?'exp':''):c.y<c.cy?kv('최종 연 저축률 (실수령액 기준)',Math.round(stop)+'%',stop<c.goal?'exp':''):''}${kv('기록된 수입 기준 실제 저축률',real==null?'수입 기록 없음':Math.round(real)+'%',real!=null&&real<c.goal?'exp':'')}${c.isCur?'<p class="help">모두 올해 실수령액 기준 연 저축률이에요. 지금 페이스 = 올해 지금까지 하루 평균만큼 남은 날도 쓴다고 가정해요.</p>':''}`;$('sGoal').hidden=false}
+  else{$('sGoal').hidden=false;$('sGoal').innerHTML=`<h2>${syr}년 목표가 아직 없어요</h2><p class="glab"><a href="#goal" style="color:var(--inc)">목표설정</a>에서 ${syr}년을 고르고 실수령액과 저축률을 넣으면 여기서 비교해 드려요.</p>`}
   // months
   const show=S.sm==='y'&&S.st==='exp';$('sMonths').hidden=!show;
-  if(show){const mv=Array.from({length:12},(_,i)=>tot(inMonth(S.sy,i),'exp')),inc=S.sy===S.y?c.inc:0,mb=inc?c.cap/12:0,top=Math.max(mb,...mv,1);
+  if(show){const mv=Array.from({length:12},(_,i)=>tot(inMonth(S.sy,i),'exp')),inc=c.inc,mb=inc?c.cap/12:0,top=Math.max(mb,...mv,1);
     $('moSub').textContent=mb?` · 점선은 월 한도 ${man(mb)}`:'';
     $('months').innerHTML=mv.map((v,i)=>`<div class="mo"><div class="bx"><div class="col${mb&&v>mb?' over':mb?' ok':''}" style="height:${(v/top*100).toFixed(1)}%"></div>${mb?`<i class="bl" style="bottom:${(mb/top*100).toFixed(1)}%"></i>`:''}</div><span class="ml">${i+1}</span></div>`).join('')}
 }
@@ -641,16 +660,16 @@ $('aList').addEventListener('click',e=>{const r=e.target.closest('[data-aid]');i
 function rGoal(c){
   const save=c.inc-c.cap;
   $('gLab').textContent=c.y+'년 목표 저축액';$('gBig').textContent=c.inc?man(save):'—';
-  $('gSub').textContent=c.inc?`실수령액 ${man(c.inc)} 중 ${c.goal}%를 모으는 목표예요.`:'실수령액 계산기나 아래 칸에서 올해 실수령액을 넣어 주세요.';
+  $('gSub').textContent=c.inc?`실수령액 ${man(c.inc)} 중 ${c.goal}%를 모으는 목표예요.`+(c.own?` (${c.y}년 값으로 저장됨)`:c.from?` (${c.from}년 설정을 이어서 쓰는 중 · 바꾸면 ${c.y}년 값으로 따로 저장돼요)`:''):`${c.y}년 실수령액을 계산기나 아래 칸에서 넣어 주세요. 넣는 즉시 ${c.y}년 값으로 저장돼요.`;
   $('presets').innerHTML=[30,40,50,60,70].map(p=>`<button type="button" class="chip" data-p="${p}" aria-pressed="${S.set.goal===p}">${p}%</button>`).join('');
   const r=(k,v,h)=>`<tr${h?' class="hl"':''}><th>${esc(k)}</th><td class="n">${c.inc?esc(v):'—'}</td></tr>`;
   $('gTbl').innerHTML=[r('목표 저축액 (연)',won(save),1),r('목표 저축액 (월)',won(save/12)),r('지출 한도 (연)',won(c.cap),1),r('지출 한도 (월)',won(c.cap/12)),r('지출 한도 (하루)',won(c.cap/c.dy))].join('');
   rCalc();
 }
-function rSettings(){if(!ED.box||ED.box.id!=='edList'){ED={t:ED.t==='pay'||ED.t==='inc'?ED.t:'exp',w:null,pick:-1,box:$('edList')}}drawEd();bkInfo();drawZ();drawTh()}
-$('inc').addEventListener('input',()=>{fmtIn($('inc'));S.set.income=num($('inc').value);render();saveSet()});
-$('goal').addEventListener('input',()=>{S.set.goal=Math.min(100,Math.max(0,Math.round(+$('goal').value||0)));render();saveSet()});
-$('presets').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;S.set.goal=+b.dataset.p;fillSet();render();saveSet()});
+function rSettings(){instState();if(!ED.box||ED.box.id!=='edList'){ED={t:ED.t==='pay'||ED.t==='inc'?ED.t:'exp',w:null,pick:-1,box:$('edList')}}drawEd();bkInfo();drawZ();drawTh()}
+$('inc').addEventListener('input',()=>{fmtIn($('inc'));S.set.income=num($('inc').value);saveSet();render()});
+$('goal').addEventListener('input',()=>{S.set.goal=Math.min(100,Math.max(0,Math.round(+$('goal').value||0)));saveSet();render()});
+$('presets').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;S.set.goal=+b.dataset.p;fillSet();saveSet();render()});
 // category editor
 let ED={t:'exp',w:null,pick:-1,box:null};
 const ICONS=[['음식·카페','🍜🍚🍱🍣🍕🍔🍗🥗🍝🥘🍲🍳🥐🍞🍰🍩🍪🍦☕🧋🍵🥤🍺🍷🍶🥂🍎🍓'],
@@ -735,7 +754,7 @@ function calcIn(){cIn={sal:num($('cSal').value),nt:num($('cNt').value),fam:Math.
   try{localStorage.setItem(CK,JSON.stringify(cIn))}catch(e){}rCalc()}
 for(const id of ['cSal','cNt'])$(id).addEventListener('input',()=>{fmtIn($(id));calcIn()});
 for(const id of ['cFam','cKid'])$(id).addEventListener('input',calcIn);
-$('cApply').addEventListener('click',()=>{const r=rCalc();if(!r)return;S.set.income=Math.round(r.net*12);fillSet();render();saveSet();toast(`${S.y}년 실수령액을 ${man(S.set.income)}으로 넣었어요`)});
+$('cApply').addEventListener('click',()=>{const r=rCalc();if(!r)return;S.set.income=Math.round(r.net*12);fillSet();saveSet();render();toast(`${S.y}년 실수령액을 ${man(S.set.income)}으로 넣었어요`)});
 fillCalc();
 
 
@@ -815,6 +834,33 @@ $('themeSel').addEventListener('click',e=>{const b=e.target.closest('[data-th]')
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTh)}catch(e){}
 applyTh();drawTh();
 
+
+// ---------- share & install
+const APP_URL=location.origin+location.pathname.replace(/index\.html$/,'');
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const inApp=/KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent);
+let bip=null;
+function instState(){const t=$('instState');if(!t)return;$('appUrl').textContent=APP_URL;
+  if(standalone()){t.textContent='지금 앱으로 쓰고 있어요.';$('instBtn').disabled=true;$('instBtn').style.opacity=.4}
+  else{$('instBtn').disabled=false;$('instBtn').style.opacity=1;t.textContent=bip?'"이 기기에 설치"를 누르면 바로 설치돼요.':isIOS?'아이폰은 Safari의 공유 버튼 → 홈 화면에 추가로 설치해요.':inApp?'카톡 등 앱 안에서는 설치가 안 돼요. Chrome으로 열어 주세요.':'설치 창이 안 뜨면 브라우저 메뉴(⋮) → 홈 화면에 추가 / 앱 설치를 눌러 주세요.'}}
+function showHelp(){const m=inApp?'<ol><li>오른쪽 위 메뉴(⋮ 또는 공유)를 누르세요.</li><li><b>다른 브라우저로 열기</b> → Chrome(아이폰은 Safari)을 고르세요.</li><li>열린 화면에서 다시 설치를 누르세요.</li></ol>'
+  :isIOS?'<ol><li>Safari 아래쪽 <b>공유 버튼</b>(네모에 위 화살표)을 누르세요.</li><li>목록을 내려 <b>홈 화면에 추가</b>를 누르세요.</li><li>오른쪽 위 <b>추가</b>를 누르면 끝이에요.</li></ol>'
+  :'<ol><li>Chrome 오른쪽 위 <b>⋮</b> 메뉴를 누르세요.</li><li><b>홈 화면에 추가</b> 또는 <b>앱 설치</b>(PC는 설치 및 바로가기 만들기 → 설치)를 누르세요.</li><li><b>설치</b>를 누르면 홈 화면에 아이콘이 생겨요.</li></ol>';
+  $('ihText').innerHTML=m;$('iosHelp').hidden=false}
+$('ihOk').addEventListener('click',()=>$('iosHelp').hidden=true);
+async function doInstall(){if(standalone())return;if(bip){bip.prompt();const r=await bip.userChoice.catch(()=>null);bip=null;$('instBar').hidden=true;document.body.classList.remove('hasbar');if(r&&r.outcome==='accepted')toast('설치했어요. 홈 화면 아이콘으로 열어 보세요');instState()}else showHelp()}
+function maybeBar(){let no=false;try{no=sessionStorage.getItem('ib-no')==='1'}catch(e){}
+  $('instBar').hidden=standalone()||no||!(bip||isIOS||inApp||/[?&]install/.test(location.search));document.body.classList.toggle('hasbar',!$('instBar').hidden)}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;maybeBar();instState()});
+addEventListener('appinstalled',()=>{bip=null;$('instBar').hidden=true;document.body.classList.remove('hasbar');instState()});
+$('ibGo').addEventListener('click',doInstall);$('instBtn').addEventListener('click',doInstall);
+$('ibNo').addEventListener('click',()=>{$('instBar').hidden=true;document.body.classList.remove('hasbar');try{sessionStorage.setItem('ib-no','1')}catch(e){}});
+$('shareBtn').addEventListener('click',async()=>{const url=APP_URL+'?install',data={title:'저축률 가계부',text:'실수령액 대비 저축률을 지키는 가계부 앱이에요. 링크를 열면 바로 설치할 수 있어요.',url};
+  try{if(navigator.share){await navigator.share(data);return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(data.text+'\n'+url);toast('링크를 복사했어요. 카톡에 붙여넣어 보내세요')}catch(e){toast('링크: '+url)}});
+setTimeout(()=>{maybeBar();instState()},1500);instState();
+
 // ---------- backup
 function bkInfo(){const t=localStorage.getItem('savings-ledger-bk');$('bkInfo').textContent=`기록 ${S.entries.length}건 · 자산 ${S.assets.length}개`+(t?` · 마지막 백업 ${t}`:' · 아직 백업한 적 없어요')}
 $('bkSave').addEventListener('click',()=>{
@@ -825,7 +871,7 @@ $('bkSave').addEventListener('click',()=>{
 let pend=null;
 $('bkLoad').addEventListener('change',async()=>{const f=$('bkLoad').files[0];$('bkLoad').value='';if(!f)return;
   try{const o=JSON.parse(await f.text());if(!o||!Array.isArray(o.entries))throw 0;pend=o;
-    toast(`기록 ${o.entries.length}건짜리 백업이에요. 지금 기록을 바꿀까요?`,()=>{S.entries=pend.entries.map(norm);if(pend.sets&&Object.keys(pend.sets).length)local.sets=pend.sets;S.assets=pend.assets||[];if(pend.prefs&&pend.prefs.exp)S.prefs=P2(pend.prefs);if(local.sets[S.y])else_set();fillSet();lsSave();ED.w=null;render();toast('백업을 불러왔어요')});
+    toast(`기록 ${o.entries.length}건짜리 백업이에요. 지금 기록을 바꿀까요?`,()=>{S.entries=pend.entries.map(norm);if(pend.sets&&Object.keys(pend.sets).length)local.sets=pend.sets;S.assets=pend.assets||[];if(pend.prefs&&pend.prefs.exp)S.prefs=P2(pend.prefs);else_set();fillSet();lsSave();ED.w=null;render();toast('백업을 불러왔어요')});
     $('tAct').textContent='불러오기';setTimeout(()=>$('tAct').textContent='되돌리기',6500)}
   catch(e){toast('백업 파일을 읽지 못했어요')}});
 
@@ -888,7 +934,7 @@ $('fDel').addEventListener('click',async()=>{const b=$('fDel');if(!b.classList.c
   const e=S.entries.find(x=>x.id===F.id);if(!e)return;closeSheet();try{await delEntry(e.id);toast('삭제했어요',()=>putMany([e]).catch(()=>toast('되돌리지 못했어요')))}catch(x){toast('삭제하지 못했어요')}});
 
 // ---------- year
-function yearChanged(){if(mode==='local'){if(local.sets[S.y])S.set=Object.assign({},local.sets[S.y]);fillSet()}else if(mode==='db')subSet();render()}
+function yearChanged(){if(mode==='local'){else_set();fillSet()}else if(mode==='db')subSet();render()}
 for(const b of $$('.yp'))b.addEventListener('click',()=>{S.y--;yearChanged()});
 for(const b of $$('.yn'))b.addEventListener('click',()=>{S.y++;yearChanged()});
 fillSet();showTab();boot();
