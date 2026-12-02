@@ -333,9 +333,9 @@ body.hasbar .fab{bottom:calc(150px + env(safe-area-inset-bottom))}
   <section class="cardx"><h2>화면 모드</h2>
     <div class="chips" id="themeSel"><button type="button" class="chip" data-th="auto">휴대폰 설정 따라가기</button><button type="button" class="chip" data-th="light">화이트 모드</button><button type="button" class="chip" data-th="dark">다크 모드</button></div>
     <p class="help">이 기기에만 저장돼요.</p></section>
-  <section class="cardx"><h2>편한가계부 엑셀 가져오기</h2>
-    <p class="glab">편한가계부 → 결산 → 메일로 엑셀파일 내보내기로 받은 파일(.xlsx)을 고르세요. 지금 기록은 그대로 두고 더해요. 같은 파일을 두 번 넣어도 중복되지 않아요.</p>
-    <label class="btn" style="display:grid;place-items:center;cursor:pointer;margin-top:10px">엑셀 파일 고르기<input type="file" id="xlLoad" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label>
+  <section class="cardx"><h2>다른 가계부 기록 가져오기</h2>
+    <p class="glab">편한가계부 엑셀(.xlsx), 위플 가계부 등 다른 앱에서 내보낸 CSV(.csv)를 고르세요. 날짜·금액·분류 칸을 자동으로 찾아요. 지금 기록은 그대로 두고 더하고, 같은 파일을 두 번 넣어도 중복되지 않아요.</p>
+    <label class="btn" style="display:grid;place-items:center;cursor:pointer;margin-top:10px">파일 고르기 (.xlsx · .csv)<input type="file" id="xlLoad" accept=".xlsx,.csv,.tsv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label>
     <div id="xlBox" hidden style="margin-top:12px"></div>
   </section>
   <section class="cardx"><h2>백업 · 복원</h2>
@@ -854,28 +854,61 @@ const EMO=/[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{1F3FB}-\u{1F3FF}\u{20E3}
 const splitCat=raw=>{raw=String(raw||'').trim();const name=raw.replace(EMO,'').trim()||'기타';const m=raw.match(/^[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{1F3FB}-\u{1F3FF}]+/u);return [m?m[0]:'',name]};
 function serialDT(v){if(typeof v==='number'){const ms=Math.round(v*864e5)+Date.UTC(1899,11,30),d=new Date(ms);
     return [d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate()),pad(d.getUTCHours())+':'+pad(d.getUTCMinutes()),d.getUTCSeconds()]}
-  const m=String(v).match(/(\d{4})[-./](\d{1,2})[-./](\d{1,2})(?:\D+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);if(!m)return null;
-  return [m[1]+'-'+pad(+m[2])+'-'+pad(+m[3]),m[4]?pad(+m[4])+':'+m[5]:'',+(m[6]||0)]}
+  const vs=String(v).replace(/(\d{4})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일/,'$1-$2-$3'),pm=/오후|pm/i.test(vs),m=vs.match(/(\d{4})[-./]\s*(\d{1,2})[-./]\s*(\d{1,2})(?:\D+?(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);if(!m)return null;
+  let hh=m[4]?+m[4]:null;if(hh!=null&&pm&&hh<12)hh+=12;if(hh!=null&&/오전|am/i.test(vs)&&hh===12)hh=0;return [m[1]+'-'+pad(+m[2])+'-'+pad(+m[3]),hh!=null?pad(hh)+':'+m[5]:'',+(m[6]||0)]}
 const fnv=s=>{let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)}return (h>>>0).toString(36)};
+function parseCSV(text){
+  text=text.replace(/^﻿/,'');const first=text.split(/\r?\n/,1)[0]||'',dl=[...['\t',',',';']].sort((x,y)=>first.split(y).length-first.split(x).length)[0];
+  const rows=[];let row=[],f='',q=false;
+  for(let i=0;i<text.length;i++){const ch=text[i];
+    if(q){if(ch==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}
+    else if(ch==='"')q=true;else if(ch===dl){row.push(f);f=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=ch}
+  if(f!==''||row.length){row.push(f);rows.push(row)}
+  return rows.filter(r=>r.some(x=>String(x).trim()!==''));
+}
+async function readAny(file){
+  const name=(file.name||'').toLowerCase(),buf=await file.arrayBuffer(),u=new Uint8Array(buf);
+  if(u[0]===0x50&&u[1]===0x4b)return readXlsx(file);
+  if(/\.xls$/.test(name))throw new Error('xls');
+  let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(u)}catch(e){t=new TextDecoder('euc-kr').decode(u)}
+  return parseCSV(t);
+}
+const HN=h=>String(h==null?'':h).replace(/[\s"'()\[\]]/g,'').toLowerCase();
+const AL={d:['날짜','일자','거래일','거래일자','사용일','사용일자','날짜/시간','날짜시간','일시','date','거래일시'],time:['시간','time','거래시간'],
+  ty:['수입/지출','수입지출','구분','타입','유형','거래구분','내역구분','종류','type','수입/지출/이체'],cat:['분류','카테고리','대분류','항목','category','분류명'],
+  sub:['소분류','하위분류','세부분류','세부카테고리','subcategory','소분류명'],title:['내용','내역','사용처','가맹점','적요','상세내용','상세','description','note','거래내용'],
+  krw:['krw','원화금액'],amt:['금액','사용금액','거래금액','amount','가격'],inA:['수입금액','입금','입금액'],exA:['지출금액','출금','출금액'],pay:['자산','결제수단','지불수단','결제방법','결제','카드','계좌','자산명','account','통장'],memo:['메모','비고','memo','설명']};
+const tyOf=v=>{v=String(v||'').trim().toLowerCase();if(!v)return null;if(/이체|transfer/.test(v))return 'x';if(/지출|출금|expense|소비|사용/.test(v))return 'exp';if(/수입|입금|income|수익/.test(v))return 'inc';return null};
 function convertRows(rows){
-  const H=rows[0]||[],ix=n=>H.findIndex(h=>String(h).trim()===n);
-  const c={d:ix('날짜'),pay:ix('자산'),cat:ix('분류'),sub:ix('소분류'),title:ix('내용'),krw:ix('KRW'),amt:ix('금액'),ty:ix('수입/지출'),memo:ix('메모')};
-  if(c.d<0||c.cat<0||c.ty<0)throw new Error('cols');
+  let hr=0;for(let i=0;i<Math.min(rows.length,15);i++){const h=(rows[i]||[]).map(HN);if(AL.d.some(a=>h.includes(HN(a)))){hr=i;break}}
+  const H=(rows[hr]||[]).map(HN),used=new Set(),ix=k=>{for(const a of AL[k]){const j=H.findIndex((h,n)=>h===HN(a)&&!used.has(n));if(j>=0){used.add(j);return j}}return -1};
+  const c={d:ix('d')};c.ty=ix('ty');c.cat=ix('cat');c.sub=ix('sub');c.title=ix('title');c.krw=ix('krw');c.amt=ix('amt');c.inA=ix('inA');c.exA=ix('exA');c.pay=ix('pay');c.memo=ix('memo');c.time=ix('time');
+  const body=rows.slice(hr+1);
+  // a "분류" column that only holds 수입/지출 is really the type column
+  if(c.ty<0&&c.cat>=0){const v=body.slice(0,50).map(r=>tyOf(r[c.cat])).filter(Boolean).length;if(v>=Math.min(5,body.length)*0.8){c.ty=c.cat;c.cat=ix('cat')}}
+  if(c.d<0||(c.amt<0&&c.krw<0&&c.inA<0&&c.exA<0))throw new Error('cols');
   const out=[],cats={exp:new Map(),inc:new Map()},pays=new Set(),seen={};let skip=0;
-  for(let i=1;i<rows.length;i++){const r=rows[i];if(!r||r[c.d]==null||r[c.d]==='')continue;
-    const tyRaw=String(r[c.ty]||'').trim(),type=tyRaw==='지출'?'exp':tyRaw==='수입'?'inc':null;if(!type){skip++;continue}
-    const dt=serialDT(r[c.d]);if(!dt){skip++;continue}
-    const amount=Math.round(Math.abs(Number(String(r[c.krw>=0?c.krw:c.amt]).replace(/[^\d.\-]/g,''))||0));if(!amount){skip++;continue}
-    const [em,cat]=splitCat(r[c.cat]),pay=String(r[c.pay]||'').trim(),sub=c.sub>=0?String(r[c.sub]||'').trim():'';
-    const title=String(r[c.title]||'').trim().slice(0,60)||sub,memo=c.memo>=0?String(r[c.memo]||'').trim().slice(0,120):'';
+  const signed=c.ty<0&&c.inA<0&&body.some(r=>/^\s*-/.test(String(r[c.krw>=0?c.krw:c.amt]||'')));
+  const num2=v=>Number(String(v==null?'':v).replace(/[^\d.\-]/g,''))||0;
+  for(let i=0;i<body.length;i++){const r=body[i];if(!r||r[c.d]==null||String(r[c.d]).trim()==='')continue;
+    let amtRaw=c.krw>=0?r[c.krw]:c.amt>=0?r[c.amt]:'',type=c.ty>=0?tyOf(r[c.ty]):null;
+    if(c.inA>=0||c.exA>=0){const ia=c.inA>=0?num2(r[c.inA]):0,ea=c.exA>=0?num2(r[c.exA]):0;if(!type)type=ea?'exp':ia?'inc':null;if(!amtRaw)amtRaw=type==='inc'?ia:ea}
+    if(!type&&c.ty<0)type=signed?(num2(amtRaw)<0?'exp':'inc'):'exp';
+    if(type==='x'||!type){skip++;continue}
+    let dv=r[c.d];if(typeof dv==='string'&&/^\d{5}(\.\d+)?$/.test(dv.trim()))dv=Number(dv);
+    const dt=serialDT(dv);if(!dt){skip++;continue}
+    if(c.time>=0&&!dt[1]){const tm=String(r[c.time]||'').match(/(오전|오후|am|pm)?\s*(\d{1,2}):(\d{2})/i);if(tm){let h=+tm[2];if(/오후|pm/i.test(tm[1]||'')&&h<12)h+=12;if(/오전|am/i.test(tm[1]||'')&&h===12)h=0;dt[1]=pad(h)+':'+tm[3]}}
+    const amount=Math.round(Math.abs(num2(amtRaw)));if(!amount){skip++;continue}
+    const [em,cat]=splitCat(c.cat>=0?r[c.cat]:''),pay=c.pay>=0?String(r[c.pay]||'').trim():'',sub=c.sub>=0?String(r[c.sub]||'').trim():'';
+    const title=(c.title>=0?String(r[c.title]||'').trim().slice(0,60):'')||sub,memo=c.memo>=0?String(r[c.memo]||'').trim().slice(0,120):'';
     if(!cats[type].has(cat)||(!cats[type].get(cat)&&em))cats[type].set(cat,em);if(pay)pays.add(pay);
     const key=[dt[0],dt[1],dt[2],type,cat,title,amount,pay].join('|');seen[key]=(seen[key]||0)+1;
-    out.push({id:'p'+fnv(key+'#'+seen[key])+fnv(key.split('').reverse().join('')),type,date:dt[0],time:dt[1],cat,title,memo,amount,pay,ts:Date.UTC(+dt[0].slice(0,4),+dt[0].slice(5,7)-1,+dt[0].slice(8,10))+i})}
+    out.push({id:'p'+fnv(key+'#'+seen[key])+fnv(key.split('').reverse().join('')),type,date:dt[0],time:dt[1],cat,title,memo,amount,pay,ts:Date.UTC(+dt[0].slice(0,4),+dt[0].slice(5,7)-1,+dt[0].slice(8,10))+i+1})}
   return {out,cats,pays,skip};
 }
 let XL=null;
 $('xlLoad').addEventListener('change',async()=>{const f=$('xlLoad').files[0];$('xlLoad').value='';if(!f)return;const box=$('xlBox');box.hidden=false;box.innerHTML='<p class="glab">읽는 중…</p>';
-  try{XL=convertRows(await readXlsx(f));const L=XL.out;if(!L.length)throw new Error('empty');
+  try{XL=convertRows(await readAny(f));const L=XL.out;if(!L.length)throw new Error('empty');
     const ds=L.map(e=>e.date).sort(),ex=L.filter(e=>e.type==='exp').length,ic=L.length-ex,have=new Set(S.entries.map(e=>e.id)),dup=L.filter(e=>have.has(e.id)).length;
     const yrs={};L.forEach(e=>{const y=e.date.slice(0,4);(yrs[y]=yrs[y]||[0,0])[e.type==='exp'?0:1]+=e.amount});
     box.innerHTML=`<div class="kv"><span>찾은 기록</span><b>${fmt(L.length)}건 (지출 ${fmt(ex)} · 수입 ${fmt(ic)})</b></div><div class="kv"><span>기간</span><b>${ds[0].replace(/-/g,'.')} ~ ${ds[ds.length-1].replace(/-/g,'.')}</b></div>`+
@@ -886,7 +919,7 @@ $('xlLoad').addEventListener('change',async()=>{const f=$('xlLoad').files[0];$('
       for(const t of ['exp','inc'])for(const [n,em] of XL.cats[t]){const f=S.prefs[t].find(x=>x[1]===n);if(f){if(em)f[0]=em}else S.prefs[t].push([em,n])}
       for(const p of XL.pays)if(!S.prefs.pay.includes(p))S.prefs.pay.push(p);
       lsSave();ED.w=null;const n=XL.out.length;XL=null;box.innerHTML=`<p class="glab">${fmt(n)}건을 가져왔어요. 가계부 탭에서 확인해 보세요.</p>`;render();toast(`편한가계부 기록 ${fmt(n)}건을 가져왔어요`)})}
-  catch(err){box.innerHTML='<p class="glab">파일을 읽지 못했어요. 편한가계부에서 내보낸 .xlsx 파일이 맞는지 확인해 주세요.</p>'}});
+  catch(err){box.innerHTML=err&&err.message==='xls'?'<p class="glab">옛날 엑셀 형식(.xls)은 못 읽어요. .xlsx나 .csv로 내보내 주세요.</p>':'<p class="glab">파일을 읽지 못했어요. 날짜·금액 칸이 있는 .xlsx나 .csv 파일인지 확인해 주세요. 계속 안 되면 파일을 보내 주시면 맞춰 드릴게요.</p>'}});
 
 // ---------- zoom
 const getZ=()=>{try{const z=+localStorage.getItem('savings-ledger-zoom');return z>=70&&z<=130?z:90}catch(e){return 90}};
