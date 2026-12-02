@@ -149,6 +149,19 @@ input,select{font:16px "IBM Plex Sans KR",sans-serif;color:var(--ink);background
 .btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
 .btn.blue{background:var(--inc);color:#fff}.btn.red{background:var(--exp);color:#fff}
 .help{font-size:13px;color:var(--mute);margin:10px 0 0}
+.gsum{border:2px solid var(--acc)}
+.gsh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}.gsh h2{margin:0}
+.gbadge{font-size:12px;padding:3px 8px;border-radius:6px;background:var(--soft);color:var(--mute);white-space:nowrap}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:6px}
+.g3>div{background:var(--bg);border-radius:10px;padding:10px}
+.g3 span{display:block;font-size:12px;color:var(--mute)}
+.g3 b{display:block;font:700 clamp(17px,5vw,22px)/1.25 "Inter Tight","IBM Plex Sans KR"}
+.g3 small{display:block;font-size:12px;color:var(--mute);white-space:nowrap}
+.g3 .hl b{color:var(--acc)}
+.calcd summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;min-height:44px}
+.calcd summary::-webkit-details-marker{display:none}
+.calcd summary b{display:block;font-size:17px}
+.calcd .chev{color:var(--mute);transition:transform .2s}.calcd[open] .chev{transform:rotate(180deg)}
 .tbl{width:100%;border-collapse:collapse;font-size:15px}
 .tbl th{text-align:left;font-weight:400;color:var(--mute);padding:9px 0;border-bottom:1px solid var(--line)}
 .tbl td{text-align:right;padding:9px 0;border-bottom:1px solid var(--line);font-weight:600}
@@ -273,8 +286,25 @@ body.hasbar .fab{bottom:calc(150px + env(safe-area-inset-bottom))}
 <!-- 목표설정 -->
 <div class="view" id="v-goal" hidden>
   <header class="hd"><button class="nv yp" aria-label="이전 연도">‹</button><h1 class="yl">—</h1><button class="nv yn" aria-label="다음 연도">›</button><span class="sp"></span></header>
-  <section class="cardx"><div class="glab" id="gLab">올해 목표 저축액</div><div class="big2 n" id="gBig">—</div><div class="glab" id="gSub"></div></section>
-  <section class="cardx" id="calcCard"><h2>실수령액 계산기</h2>
+  <section class="cardx gsum">
+    <div class="gsh"><h2 id="gLab">2026년 목표</h2><span class="gbadge" id="gBadge"></span></div>
+    <div class="g3">
+      <div><span>연 실수령액</span><b class="n" id="gInc">—</b><small id="gIncM"></small></div>
+      <div><span>목표 저축률</span><b class="n" id="gRate">—</b><small>&nbsp;</small></div>
+      <div class="hl"><span>목표 저축액</span><b class="n" id="gBig">—</b><small id="gSaveM"></small></div>
+    </div>
+    <div class="kv" style="border:0;padding-bottom:0"><span>지출 한도</span><b class="n" id="gCap" style="white-space:normal;text-align:right">—</b></div>
+    <p class="glab" id="gSub" style="margin:8px 0 0"></p>
+  </section>
+  <section class="cardx"><h2>목표 바꾸기</h2>
+    <div class="grid2">
+      <label class="fld">연 실수령액 (원)<input id="inc" class="amtin" inputmode="numeric" autocomplete="off" placeholder="58,000,000"></label>
+      <label class="fld">목표 저축률 (%)<input id="goal" class="amtin" type="number" min="0" max="100" inputmode="numeric"></label>
+    </div>
+    <div class="chips" id="presets" style="margin-top:10px"></div>
+    <p class="help">넣는 즉시 위 연도의 목표로 저장돼요. 연도마다 따로 저장되고, 안 넣은 해는 앞 연도 값을 이어서 써요.</p>
+  </section>
+  <details class="cardx calcd" id="calcCard"><summary><span><b>실수령액 계산기</b><span class="glab">연봉을 넣으면 실수령액을 계산해서 위 목표에 넣어 줘요</span></span><span class="chev">▾</span></summary><div style="margin-top:12px">
     <div class="grid2">
       <label class="fld">연봉 (세전, 원)<input id="cSal" class="amtin" inputmode="numeric" placeholder="70,000,000"></label>
       <label class="fld">월 비과세액 (원)<input id="cNt" class="amtin" inputmode="numeric" placeholder="200,000"></label>
@@ -284,17 +314,8 @@ body.hasbar .fab{bottom:calc(150px + env(safe-area-inset-bottom))}
     <div style="margin-top:14px"><div class="glab">예상 월 실수령액</div><div class="big2 n" id="cNet">—</div><div class="glab" id="cNetSub"></div></div>
     <table class="tbl" id="cTbl" style="margin-top:8px"></table>
     <button type="button" class="btn" id="cApply" style="margin-top:14px">이 금액으로 올해 실수령액 넣기</button>
-    <p class="help">2026년 기준 추정치예요. 국민연금 4.75%(월 659만원 상한), 건강보험 3.595%, 장기요양 건보료의 13.14%, 고용보험 0.9%, 소득세는 간이세액표 계산 방식이에요. 성과급처럼 연봉에 안 들어간 돈은 아래 칸에 직접 더해 주세요.</p>
-  </section>
-  <section class="cardx"><h2>연도별 목표</h2>
-    <div class="grid2">
-      <label class="fld">올해 실수령액 (연간)<input id="inc" class="amtin" inputmode="numeric" autocomplete="off" placeholder="58,000,000"></label>
-      <label class="fld">목표 저축률 (%)<input id="goal" class="amtin" type="number" min="0" max="100" inputmode="numeric"></label>
-    </div>
-    <div class="chips" id="presets" style="margin-top:10px"></div>
-    <table class="tbl" id="gTbl" style="margin-top:10px"></table>
-    <p class="help">연도마다 따로 저장돼요. 새해에 처음 열면 작년 값을 가져와요.</p>
-  </section>
+    <p class="help">2026년 기준 추정치예요. 국민연금 4.75%(월 659만원 상한), 건강보험 3.595%, 장기요양 건보료의 13.14%, 고용보험 0.9%, 소득세는 간이세액표 계산 방식이에요. 성과급처럼 연봉에 안 들어간 돈은 위 "연 실수령액" 칸에 직접 더해 주세요.</p>
+  </div></details>
 </div>
 
 <!-- 설정 -->
@@ -702,11 +723,15 @@ $('aList').addEventListener('click',e=>{const r=e.target.closest('[data-aid]');i
 // ---------- goal
 function rGoal(c){
   const save=c.inc-c.cap;
-  $('gLab').textContent=c.y+'년 목표 저축액';$('gBig').textContent=c.inc?man(save):'—';
-  $('gSub').textContent=c.inc?`실수령액 ${man(c.inc)} 중 ${c.goal}%를 모으는 목표예요.`+(c.own?` (${c.y}년 값으로 저장됨)`:c.from?` (${c.from}년 설정을 이어서 쓰는 중 · 바꾸면 ${c.y}년 값으로 따로 저장돼요)`:''):`${c.y}년 실수령액을 계산기나 아래 칸에서 넣어 주세요. 넣는 즉시 ${c.y}년 값으로 저장돼요.`;
+  $('gLab').textContent=c.y+'년 목표';
+  $('gBadge').textContent=!c.inc?'아직 안 정함':c.own?'저장됨':c.from?`${c.from}년 값 이어씀`:'';$('gBadge').hidden=!$('gBadge').textContent;
+  $('gInc').textContent=c.inc?man(c.inc):'—';$('gIncM').textContent=c.inc?`월 ${man(c.inc/12)}`:'';
+  $('gRate').textContent=c.inc?c.goal+'%':'—';
+  $('gBig').textContent=c.inc?man(save):'—';$('gSaveM').textContent=c.inc?`월 ${man(save/12)}`:'';
+  $('gCap').textContent=c.inc?`연 ${man(c.cap)} · 월 ${man(c.cap/12)} · 하루 ${won(c.cap/c.dy)}`:'—';
+  $('gSub').textContent=c.inc?(c.own?'':c.from?`${c.from}년 설정을 이어서 쓰는 중이에요. 아래에서 바꾸면 ${c.y}년 값으로 따로 저장돼요.`:''):`아래 "목표 바꾸기"에 ${c.y}년 실수령액을 넣거나, 맨 아래 실수령액 계산기를 써 주세요.`;
+  $('gSub').hidden=!$('gSub').textContent;
   $('presets').innerHTML=[30,40,50,60,70].map(p=>`<button type="button" class="chip" data-p="${p}" aria-pressed="${S.set.goal===p}">${p}%</button>`).join('');
-  const r=(k,v,h)=>`<tr${h?' class="hl"':''}><th>${esc(k)}</th><td class="n">${c.inc?esc(v):'—'}</td></tr>`;
-  $('gTbl').innerHTML=[r('목표 저축액 (연)',won(save),1),r('목표 저축액 (월)',won(save/12)),r('지출 한도 (연)',won(c.cap),1),r('지출 한도 (월)',won(c.cap/12)),r('지출 한도 (하루)',won(c.cap/c.dy))].join('');
   rCalc();
 }
 function rSettings(){instState();if(!ED.box||ED.box.id!=='edList'){ED={t:ED.t==='pay'||ED.t==='inc'?ED.t:'exp',w:null,pick:-1,box:$('edList')}}drawEd();bkInfo();drawZ();drawTh()}
@@ -797,7 +822,7 @@ function calcIn(){cIn={sal:num($('cSal').value),nt:num($('cNt').value),fam:Math.
   try{localStorage.setItem(CK,JSON.stringify(cIn))}catch(e){}rCalc()}
 for(const id of ['cSal','cNt'])$(id).addEventListener('input',()=>{fmtIn($(id));calcIn()});
 for(const id of ['cFam','cKid'])$(id).addEventListener('input',calcIn);
-$('cApply').addEventListener('click',()=>{const r=rCalc();if(!r)return;S.set.income=Math.round(r.net*12);fillSet();saveSet();render();toast(`${S.y}년 실수령액을 ${man(S.set.income)}으로 넣었어요`)});
+$('cApply').addEventListener('click',()=>{const r=rCalc();if(!r)return;S.set.income=Math.round(r.net*12);fillSet();saveSet();render();window.scrollTo({top:0,behavior:'smooth'});$('calcCard').open=false;toast(`${S.y}년 실수령액을 ${man(S.set.income)}으로 넣었어요`)});
 fillCalc();
 
 
