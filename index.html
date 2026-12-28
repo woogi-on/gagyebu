@@ -225,6 +225,7 @@ nav.tabs a[aria-current=page]{color:var(--acc);font-weight:700}
 #toast button{color:inherit;text-decoration:underline;font-weight:600;min-height:36px}
 .note{font-size:12px;color:var(--mute);padding:14px 16px}
 .view[hidden]{display:none}
+.mlist{margin:10px 0 4px}.mrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.mrow small{display:block;color:var(--mute);font-size:12px;margin-top:2px}.mtag{font-style:normal;font-size:11px;background:var(--bg);border-radius:6px;padding:2px 6px;margin-left:6px;color:var(--mute)}.mtag.own{color:var(--exp)}.mkick{border:1px solid var(--exp);color:var(--exp);background:none;border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;flex:none}.mkick.arm{background:var(--exp);color:#fff}.mopen{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 4px;font-size:15px}.mopen input{width:22px!important;height:22px!important;min-height:0!important;margin:0;padding:0;flex:none;accent-color:var(--exp)}.mopen small{width:100%;color:var(--mute);font-size:12px}
 .jnpaste{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.jnpaste b{font-size:15px}.jnpaste .pr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px}.jnpaste .btn{width:auto;padding:0 18px;height:44px}
 .jnk{display:flex;gap:10px;align-items:center;font-size:15px;min-height:44px}.jnk input{width:22px;height:22px}
 #joinSheet{z-index:35}
@@ -1431,6 +1432,9 @@ async function sbInit(){
     joinRoom:(r,name)=>F.updateDoc(R(r),{members:F.arrayUnion(SY.uid),['names.'+SY.uid]:name}),
     leaveRoom:r=>F.updateDoc(R(r),{members:F.arrayRemove(SY.uid)}),
     rename:(r,name)=>F.updateDoc(R(r),{['names.'+SY.uid]:name}),
+    kick:(r,u)=>F.updateDoc(R(r),{members:F.arrayRemove(u),['names.'+u]:F.deleteField(),['seen.'+u]:F.deleteField()}),
+    setOpen:(r,v)=>F.updateDoc(R(r),{open:!!v}),
+    touch:r=>F.updateDoc(R(r),{['seen.'+SY.uid]:Date.now()}),
     watchRoom:(r,cb,err)=>F.onSnapshot(R(r),s=>cb(s.exists()?s.data():null),err),
     watchMonths:(r,cb,err)=>F.onSnapshot(F.collection(db,'rooms',r,'m'),s=>cb(s.docChanges().filter(c=>c.type!=='removed').map(c=>({id:c.doc.id,data:c.doc.data()}))),err),
     watchState:(r,cb,err)=>F.onSnapshot(ST(r),s=>cb(s.exists()?s.data():null),err),
@@ -1486,11 +1490,11 @@ async function syApplyState(d){if(!d||!(d.u>SY.stU))return;const pending=shash(s
   syPersist();render()}
 async function syStart(){
   try{syStatus('연결하는 중…');await sbInit();await syKey();SY.unsub.forEach(u=>{try{u()}catch(e){}});SY.unsub=[];
-    const err=e=>{syStatus(/permission/i.test(String(e&&e.code||e))?'이 공유 가계부에 접근할 수 없어요 (연결이 끊겼을 수 있어요)':'동기화 실패 — 잠시 후 다시 시도할게요');console.warn(e)};
-    SY.unsub.push(SB.watchRoom(SY.room,d=>{if(!d)return;SY.members=d.members||[];SY.names=d.names||{};if(!SY.members.includes(SY.uid)){syStatus('연결이 끊긴 공유 가계부예요');}drawSync();render()},err));
+    const err=e=>{syStatus(/permission/i.test(String(e&&e.code||e))?'이 공유 가계부에 접근할 수 없어요 (방장이 내보냈거나 연결이 끊겼어요)':'동기화 실패 — 잠시 후 다시 시도할게요');console.warn(e)};
+    SY.unsub.push(SB.watchRoom(SY.room,d=>{if(!d)return;SY.members=d.members||[];SY.names=d.names||{};SY.seen=d.seen||{};SY.open=d.open!==false;if(!SY.members.includes(SY.uid)){syStatus('방장이 내보냈거나 연결이 끊긴 공유 가계부예요');}drawSync();render()},err));
     SY.unsub.push(SB.watchMonths(SY.room,l=>syApplyMonths(l),err));
     SY.unsub.push(SB.watchState(SY.room,d=>syApplyState(d),err));
-    SY.on=true;drawSync();syQueue();
+    SY.on=true;drawSync();syQueue();try{SB.touch&&SB.touch(SY.room).catch(()=>{})}catch(e){}
   }catch(e){SY.on=false;syStatus(e&&e.message==='noconfig'?'서버 설정이 아직 안 됐어요':'연결하지 못했어요 — 인터넷 연결을 확인해 주세요');console.warn(e);drawSync()}
 }
 const inviteUrl=()=>APP_URL+'#join='+SY.room+'.'+SY.keyB64;
@@ -1501,7 +1505,7 @@ async function syCreate(name){
 }
 async function syJoin(room,key,name,keepMine){
   SY.name=name||'나';SY.room=room;SY.keyB64=key;SY.key=null;SY.sig=new Map();SY.stU=0;
-  try{await sbInit();await syKey();await SB.joinRoom(room,SY.name)}catch(e){SY.room=null;SY.keyB64=null;toast('연결하지 못했어요. 링크가 맞는지, 인터넷이 되는지 확인해 주세요');console.warn(e);drawSync();return false}
+  try{await sbInit();await syKey();await SB.joinRoom(room,SY.name)}catch(e){SY.room=null;SY.keyB64=null;toast(/permission/i.test(String(e&&e.code||e))?'연결할 수 없어요. 인원이 꽉 찼거나(최대 6명) 방장이 초대를 막아 뒀어요':'연결하지 못했어요. 링크가 맞는지, 인터넷이 되는지 확인해 주세요');console.warn(e);drawSync();return false}
   if(!keepMine){S.entries=[];S.reps=[];S.assets=[];SY.applying=true;lsSave();SY.applying=false}
   SY.merge=keepMine?{prefs:JSON.parse(JSON.stringify(S.prefs)),reps:S.reps.slice(),assets:S.assets.slice()}:null;
   SY.stHash=shash(stateObj());syPersist();await syStart();toast('연결했어요. 이제 서로의 기록이 같이 보여요');return true;
@@ -1519,9 +1523,13 @@ function drawSync(){
     <p class="help">${FBCFG||window.__SB?'지금 이 폰의 기록이 공유 가계부의 시작 기록이 돼요.':'⚠️ 서버 설정이 아직 안 돼 있어서 지금은 연결할 수 없어요.'}</p>
     <div class="jnpaste"><b>초대를 받았나요?</b><p class="glab">받은 초대 링크를 길게 눌러 복사한 뒤, 여기에 붙여넣으세요. 홈 화면 앱에서 연결하려면 이 방법을 써야 해요.</p>
       <div class="pr"><input id="syPaste" placeholder="초대 링크 붙여넣기" autocomplete="off"><button type="button" class="btn red" id="syPasteGo">연결</button></div></div>`;return}
-  const names=SY.members.map(u=>SY.names[u]||'이름 없음'+(u===SY.uid?' (나)':'')).map((n,i)=>SY.members[i]===SY.uid?n+' (나)':n);
+  const owner=SY.members[0],amOwner=owner===SY.uid,ago=t=>{if(!t)return '접속 기록 없음';const d=Math.floor((Date.now()-t)/864e5);return d<1?'오늘 접속':d+'일 전 접속'};
+  const rows=SY.members.map(u=>`<div class="mrow"><div><b>${esc(SY.names[u]||'이름 없음')}</b>${u===SY.uid?'<i class="mtag">나</i>':''}${u===owner?'<i class="mtag own">방장</i>':''}
+      <small>${ago((SY.seen||{})[u])} · 기기 ${esc(u.slice(0,4))}</small></div>${amOwner&&u!==SY.uid?`<button type="button" class="mkick" data-kick="${esc(u)}">내보내기</button>`:''}</div>`).join('');
   B.innerHTML=`<div class="kv"><span>상태</span><b id="syncState" style="white-space:normal;text-align:right">${esc(SY.status||'')}</b></div>
-    <div class="kv"><span>함께 쓰는 사람</span><b style="white-space:normal;text-align:right">${esc(names.join(', ')||'—')}</b></div>
+    <div class="mlist"><span class="glab">함께 쓰는 사람 ${SY.members.length}/6</span>${rows||'—'}</div>
+    ${amOwner?`<p class="help" style="margin-top:4px">같은 사람이 여러 번 보이면, 그 사람 폰의 이 화면에서 ‘나’ 옆 기기 코드를 확인하고 다른 코드는 내보내세요. 내보낸 기기는 더 이상 공유 기록을 못 봐요.</p>
+    <label class="mopen"><input type="checkbox" id="syOpen" ${SY.open!==false?'checked':''}> 새 사람 초대 받기 <small>끄면 초대 링크로 새로 들어올 수 없어요</small></label>`:''}
     ${SY.members.length<2?'<p class="glab" style="margin:8px 0">아직 혼자예요. 아래 초대 링크를 배우자에게 보내세요. 배우자는 <b>홈 화면 가계부 앱 → 설정 → 부부·가족 공유 → 초대 링크 붙여넣기</b>로 연결하면 가장 확실해요.</p>':''}
     <div class="grid2" style="margin-top:10px"><button type="button" class="btn" id="syShare">초대 링크 보내기</button><button type="button" class="btn ghost" id="syCopy">링크 복사</button></div>
     <label class="fld" style="margin-top:12px">내 이름<input id="syName2" maxlength="10" value="${esc(SY.name)}"></label>
@@ -1535,9 +1543,11 @@ $('syncBody').addEventListener('click',async e=>{
     try{if(navigator.share){await navigator.share(data);return}}catch(x){if(x&&x.name==='AbortError')return}
     try{await navigator.clipboard.writeText(data.text+'\n'+url);toast('초대 링크를 복사했어요')}catch(x){toast('링크 복사에 실패했어요')}return}
   if(e.target.closest('#syCopy')){try{await navigator.clipboard.writeText(inviteUrl());toast('초대 링크를 복사했어요')}catch(x){toast('링크 복사에 실패했어요')}return}
+  const kb=e.target.closest('[data-kick]');if(kb){if(!kb.classList.contains('arm')){kb.classList.add('arm');kb.textContent='정말 내보내기';return}
+    kb.disabled=true;try{await SB.kick(SY.room,kb.dataset.kick);toast('내보냈어요')}catch(x){toast(/permission/i.test(String(x&&x.code||x))?'내보내지 못했어요. Firebase 규칙을 새 규칙으로 바꿔 주세요':'내보내지 못했어요. 인터넷을 확인해 주세요');kb.disabled=false}return}
   const lv=e.target.closest('#syLeave');if(lv){if(!lv.classList.contains('arm')){lv.classList.add('arm');lv.textContent='한 번 더 누르면 연결이 끊겨요';return}await syLeave()}
 });
-$('syncBody').addEventListener('change',async e=>{if(e.target.id==='syName2'){const n=e.target.value.trim();if(!n)return;SY.name=n;syPersist();try{await SB.rename(SY.room,n)}catch(x){}toast('이름을 바꿨어요')}});
+$('syncBody').addEventListener('change',async e=>{if(e.target.id==='syOpen'){const v=e.target.checked;try{await SB.setOpen(SY.room,v);toast(v?'초대 링크로 들어올 수 있어요':'이제 새 사람은 못 들어와요')}catch(x){e.target.checked=!v;toast('바꾸지 못했어요')}return}if(e.target.id==='syName2'){const n=e.target.value.trim();if(!n)return;SY.name=n;syPersist();try{await SB.rename(SY.room,n)}catch(x){}toast('이름을 바꿨어요')}});
 // ---- invite link → consent screen
 let JOIN=null;
 const parseInvite=t=>{const m=String(t||'').match(/join=([A-Za-z0-9]{10,40})\.([A-Za-z0-9_-]{30,60})/)||String(t||'').trim().match(/^([A-Za-z0-9]{10,40})\.([A-Za-z0-9_-]{30,60})$/);return m?{room:m[1],key:m[2]}:null};
