@@ -225,8 +225,10 @@ nav.tabs a[aria-current=page]{color:var(--acc);font-weight:700}
 #toast button{color:inherit;text-decoration:underline;font-weight:600;min-height:36px}
 .note{font-size:12px;color:var(--mute);padding:14px 16px}
 .view[hidden]{display:none}
+.jnpaste{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.jnpaste b{font-size:15px}.jnpaste .pr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px}.jnpaste .btn{width:auto;padding:0 18px;height:44px}
 .jnk{display:flex;gap:10px;align-items:center;font-size:15px;min-height:44px}.jnk input{width:22px;height:22px}
 #joinSheet{z-index:35}
+.jnwarn{margin:10px 0;border:2px solid var(--exp)}.jnwarn>b{display:block;margin-bottom:6px}.jnwarn p,.jnwarn ol{font-size:14px;color:var(--mute);margin:6px 0;line-height:1.6}.jnwarn ol{padding-left:20px;color:var(--ink)}.jnl{font-size:11px!important;overflow-wrap:anywhere;background:var(--bg);padding:8px;border-radius:8px}
 #sheet{z-index:30}
 .welcome{margin-top:0}.welcome ol{margin:0 0 8px;padding-left:20px;line-height:1.7;font-size:15px}.welcome a{color:var(--inc)}
 .chat{margin:0 12px 10px;background:var(--card);border-radius:14px;padding:10px 12px 12px}
@@ -448,6 +450,13 @@ body.hasbar .fab{bottom:calc(150px + env(safe-area-inset-bottom))}
   <div id="rptBody"></div></div></div>
 <div class="sheet" id="joinSheet" hidden role="dialog" aria-modal="true" aria-labelledby="jnTitle"><div class="sin" style="padding-top:max(24px,env(safe-area-inset-top))">
   <h2 id="jnTitle" style="margin:8px 0 6px">공유 가계부에 연결할까요?</h2>
+  <section class="cardx jnwarn" id="jnWarn" hidden>
+    <b>지금 설치한 앱이 아니라 브라우저(카톡·사파리 등)에서 열렸어요</b>
+    <p>여기서 연결하면 이 브라우저에만 연결되고, 홈 화면 앱에는 연결되지 않아요. 특히 아이폰은 앱과 사파리가 기록을 따로 보관해요.</p>
+    <ol><li>아래 <b>초대 링크 복사</b>를 누르세요.</li><li>홈 화면의 <b>가계부 앱</b>을 여세요.</li><li><b>설정 → 부부·가족 공유 → 초대 링크 붙여넣기</b>에 붙여넣고 연결하세요.</li></ol>
+    <p class="jnl" id="jnLink"></p>
+    <button type="button" class="btn" id="jnCopy">초대 링크 복사</button>
+  </section>
   <p class="glab" style="font-size:15px;line-height:1.6">초대한 사람과 같은 가계부를 함께 쓰게 돼요. 서로 입력한 지출·수입, 목표, 반복 결제가 양쪽 폰에 똑같이 보여요. 언제든 설정에서 연결을 끊을 수 있어요.</p>
   <section class="cardx" style="margin:12px 0">
     <label class="fld">가계부에 표시할 내 이름<input id="jnName" maxlength="10" placeholder="예: 아내, 남편, 지수"></label>
@@ -1397,7 +1406,7 @@ const ub64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';r
 const rid=n=>{const a='abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=crypto.getRandomValues(new Uint8Array(n));return [...r].map(x=>a[x%a.length]).join('')};
 async function syKey(){if(!SY.key)SY.key=await crypto.subtle.importKey('raw',ub64(SY.keyB64),'AES-GCM',false,['encrypt','decrypt']);return SY.key}
 async function enc(obj){const iv=crypto.getRandomValues(new Uint8Array(12)),data=new TextEncoder().encode(JSON.stringify(obj));
-  let buf=data;try{if(window.CompressionStream){buf=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer())}}catch(e){buf=data}
+  const buf=data;
   const z=buf!==data?1:0,c=await crypto.subtle.encrypt({name:'AES-GCM',iv},await syKey(),buf);return {iv:b64(iv),c:b64(c),z}}
 async function dec(d){if(!d||!d.c)return null;const p=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(d.iv)},await syKey(),ub64(d.c)));
   const raw=d.z?new Uint8Array(await new Response(new Blob([p]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()):p;return JSON.parse(new TextDecoder().decode(raw))}
@@ -1507,19 +1516,22 @@ function drawSync(){
   if(!SY.room){B.innerHTML=`<p class="glab">배우자·가족과 같은 가계부를 각자 폰에서 함께 써요. 기록은 이 폰에서 암호화된 뒤 저장돼서, 초대받은 사람 말고는 아무도 못 봐요.</p>
     <label class="fld" style="margin-top:10px">가계부에 표시할 내 이름<input id="syName" maxlength="10" placeholder="예: 남편, 아내, 민수" value="${esc(SY.name||'')}"></label>
     <button type="button" class="btn" id="syMake" style="margin-top:10px">연결하기 (초대 링크 만들기)</button>
-    <p class="help">${FBCFG||window.__SB?'지금 이 폰의 기록이 공유 가계부의 시작 기록이 돼요.':'⚠️ 서버 설정이 아직 안 돼 있어서 지금은 연결할 수 없어요.'}</p>`;return}
+    <p class="help">${FBCFG||window.__SB?'지금 이 폰의 기록이 공유 가계부의 시작 기록이 돼요.':'⚠️ 서버 설정이 아직 안 돼 있어서 지금은 연결할 수 없어요.'}</p>
+    <div class="jnpaste"><b>초대를 받았나요?</b><p class="glab">받은 초대 링크를 길게 눌러 복사한 뒤, 여기에 붙여넣으세요. 홈 화면 앱에서 연결하려면 이 방법을 써야 해요.</p>
+      <div class="pr"><input id="syPaste" placeholder="초대 링크 붙여넣기" autocomplete="off"><button type="button" class="btn red" id="syPasteGo">연결</button></div></div>`;return}
   const names=SY.members.map(u=>SY.names[u]||'이름 없음'+(u===SY.uid?' (나)':'')).map((n,i)=>SY.members[i]===SY.uid?n+' (나)':n);
   B.innerHTML=`<div class="kv"><span>상태</span><b id="syncState" style="white-space:normal;text-align:right">${esc(SY.status||'')}</b></div>
     <div class="kv"><span>함께 쓰는 사람</span><b style="white-space:normal;text-align:right">${esc(names.join(', ')||'—')}</b></div>
-    ${SY.members.length<2?'<p class="glab" style="margin:8px 0">아직 혼자예요. 아래 초대 링크를 배우자에게 보내세요. 배우자가 링크를 열고 동의하면 연결돼요.</p>':''}
+    ${SY.members.length<2?'<p class="glab" style="margin:8px 0">아직 혼자예요. 아래 초대 링크를 배우자에게 보내세요. 배우자는 <b>홈 화면 가계부 앱 → 설정 → 부부·가족 공유 → 초대 링크 붙여넣기</b>로 연결하면 가장 확실해요.</p>':''}
     <div class="grid2" style="margin-top:10px"><button type="button" class="btn" id="syShare">초대 링크 보내기</button><button type="button" class="btn ghost" id="syCopy">링크 복사</button></div>
     <label class="fld" style="margin-top:12px">내 이름<input id="syName2" maxlength="10" value="${esc(SY.name)}"></label>
     <button type="button" class="del" id="syLeave" style="margin-top:10px">연결 끊기</button>
     <p class="help">초대 링크는 공유 가계부의 열쇠예요. 새 폰으로 바꿀 때도 이 링크로 다시 들어올 수 있으니, 둘만 아는 곳에 보관하세요. 목표설정의 실수령액은 두 사람 것을 합쳐서 넣으면 부부 저축률이 나와요.</p>`;
 }
 $('syncBody').addEventListener('click',async e=>{
+  if(e.target.closest('#syPasteGo')){const inv=parseInvite($('syPaste').value);if(!inv){toast('초대 링크가 아니에요. 받은 링크 전체를 붙여넣어 주세요');return}if(!checkJoin(inv))toast('이미 연결된 공유 가계부예요');return}
   if(e.target.closest('#syMake')){const n=$('syName').value.trim();if(!n){$('syName').focus();toast('내 이름을 넣어 주세요');return}e.target.closest('#syMake').disabled=true;await syCreate(n);return}
-  if(e.target.closest('#syShare')){const url=inviteUrl(),data={title:'공유 가계부 초대',text:`${SY.name}님이 저축률 가계부를 같이 쓰자고 초대했어요. 링크를 열고 동의하면 연결돼요.`,url};
+  if(e.target.closest('#syShare')){const url=inviteUrl(),data={title:'공유 가계부 초대',text:`${SY.name}님이 저축률 가계부를 같이 쓰자고 초대했어요.\n① 앱을 설치하고 ② 앱에서 설정 → 부부·가족 공유 → '초대 링크 붙여넣기'에 아래 링크를 붙여넣고 연결하세요.`,url};
     try{if(navigator.share){await navigator.share(data);return}}catch(x){if(x&&x.name==='AbortError')return}
     try{await navigator.clipboard.writeText(data.text+'\n'+url);toast('초대 링크를 복사했어요')}catch(x){toast('링크 복사에 실패했어요')}return}
   if(e.target.closest('#syCopy')){try{await navigator.clipboard.writeText(inviteUrl());toast('초대 링크를 복사했어요')}catch(x){toast('링크 복사에 실패했어요')}return}
@@ -1528,11 +1540,14 @@ $('syncBody').addEventListener('click',async e=>{
 $('syncBody').addEventListener('change',async e=>{if(e.target.id==='syName2'){const n=e.target.value.trim();if(!n)return;SY.name=n;syPersist();try{await SB.rename(SY.room,n)}catch(x){}toast('이름을 바꿨어요')}});
 // ---- invite link → consent screen
 let JOIN=null;
-function checkJoin(){const m=location.hash.match(/^#join=([A-Za-z0-9]{10,40})\.([A-Za-z0-9_-]{30,60})$/);if(!m)return false;
-  history.replaceState(null,'',location.pathname+location.search+'#settings');JOIN={room:m[1],key:m[2]};
+const parseInvite=t=>{const m=String(t||'').match(/join=([A-Za-z0-9]{10,40})\.([A-Za-z0-9_-]{30,60})/)||String(t||'').trim().match(/^([A-Za-z0-9]{10,40})\.([A-Za-z0-9_-]{30,60})$/);return m?{room:m[1],key:m[2]}:null};
+function checkJoin(given){const inv=given||parseInvite(location.hash);if(!inv)return false;
+  if(!given){history.replaceState(null,'',location.pathname+location.search+'#settings');showTab()}JOIN=inv;
+  const app=standalone();$('jnWarn').hidden=app||given;$('jnLink').textContent=APP_URL+'#join='+inv.room+'.'+inv.key;
   if(SY.room===JOIN.room){toast('이미 연결된 공유 가계부예요');JOIN=null;return false}
   $('jnName').value=SY.name||'';$('jnHas').textContent=S.entries.length?`이 폰에 기록 ${fmt(S.entries.length)}건이 있어요.`:'이 폰에는 아직 기록이 없어요.';
   $('jnKeep').parentElement.hidden=!S.entries.length;$('joinSheet').hidden=false;document.body.style.overflow='hidden';return true}
+$('jnCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('jnLink').textContent);toast('복사했어요. 이제 홈 화면 앱을 여세요')}catch(e){toast('길게 눌러서 직접 복사해 주세요')}});
 $('jnNo').addEventListener('click',()=>{JOIN=null;$('joinSheet').hidden=true;document.body.style.overflow=''});
 $('jnYes').addEventListener('click',async()=>{if(!JOIN)return;const n=$('jnName').value.trim();if(!n){$('jnName').focus();toast('내 이름을 넣어 주세요');return}
   if(SY.room){await syLeave()}
