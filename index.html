@@ -225,7 +225,10 @@ nav.tabs a[aria-current=page]{color:var(--acc);font-weight:700}
 #toast button{color:inherit;text-decoration:underline;font-weight:600;min-height:36px}
 .note{font-size:12px;color:var(--mute);padding:14px 16px}
 .view[hidden]{display:none}
+.jnk{display:flex;gap:10px;align-items:center;font-size:15px;min-height:44px}.jnk input{width:22px;height:22px}
+#joinSheet{z-index:35}
 #sheet{z-index:30}
+.welcome{margin-top:0}.welcome ol{margin:0 0 8px;padding-left:20px;line-height:1.7;font-size:15px}.welcome a{color:var(--inc)}
 .chat{margin:0 12px 10px;background:var(--card);border-radius:14px;padding:10px 12px 12px}
 .chead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.chead b{font-size:15px}
 .chead button{font-size:12px;color:var(--mute);height:32px;padding:0 6px}
@@ -240,6 +243,7 @@ nav.tabs a[aria-current=page]{color:var(--acc);font-weight:700}
 .cbtn em{font-style:normal;font-size:12px;color:var(--exp)}
 #chatF{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 #chatF .btn{width:auto;padding:0 18px;height:44px}
+.rpys{margin-bottom:10px}.rpys .chip{min-height:34px;font-size:14px}
 .rcard{display:block;width:100%;text-align:left;background:var(--bg);border-radius:12px;padding:12px 14px;margin-bottom:10px;border:1px solid var(--line)}
 .rh{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.rh b{font-size:16px;margin-right:auto}
 .gbadge.ok{color:var(--inc)}.gbadge.bad{color:var(--exp)}
@@ -277,10 +281,19 @@ body.hasbar .fab{bottom:calc(150px + env(safe-area-inset-bottom))}
     <div class="meter" aria-hidden="true"><div class="fill" id="mFill"></div><i class="mk" id="mCap"></i><i class="mk pace" id="mPace"></i></div>
     <div class="gfoot" id="gFoot"></div>
   </section>
+  <section class="cardx welcome" id="welcome" hidden>
+    <h2>처음 오셨네요 👋</h2>
+    <ol>
+      <li><a href="#goal">목표설정</a>에서 올해 실수령액과 목표 저축률을 넣어 주세요. 연봉만 알면 실수령액 계산기로 바로 구할 수 있어요.</li>
+      <li>아래 입력창에 <b>"점심 9000원"</b>처럼 쓰거나, 오른쪽 아래 <b>+</b> 버튼으로 기록하세요.</li>
+      <li>다른 가계부를 쓰고 있었다면 <a href="#settings">설정</a> → 다른 가계부 기록 가져오기로 옮겨 올 수 있어요.</li>
+    </ol>
+    <p class="glab">기록은 이 휴대폰에만 저장되고 다른 사람에게는 보이지 않아요.</p>
+  </section>
   <section class="chat" aria-label="문장으로 입력">
     <div class="chead"><b>문장으로 입력</b><button type="button" id="chatClr">대화 지우기</button></div>
     <div class="clog" id="chatLog" aria-live="polite"></div>
-    <form id="chatF" autocomplete="off"><input id="chatIn" placeholder="예: 12.18 파스타 56000원 / 월급 4110922원" enterkeyhint="send" aria-label="기록할 내용"><button class="btn red" id="chatGo">입력</button></form>
+    <form id="chatF" autocomplete="off"><input id="chatIn" placeholder="예: 12.18 파스타 56000원 / 월급 3500000원" enterkeyhint="send" aria-label="기록할 내용"><button class="btn red" id="chatGo">입력</button></form>
   </section>
   <div class="srch" id="srchBox" hidden><input id="q" type="search" placeholder="내용·메모·분류로 올해 기록 검색"></div>
   <nav class="subt" id="subt"><button data-s="daily">일일</button><button data-s="cal">달력</button><button data-s="monthly">월별</button><button data-s="settle">결산</button></nav>
@@ -369,6 +382,7 @@ body.hasbar .fab{bottom:calc(150px + env(safe-area-inset-bottom))}
   <section class="cardx"><h2>글씨 크기</h2>
     <div class="chips" id="zoomSel"><button type="button" class="chip" data-z="75">아주 작게</button><button type="button" class="chip" data-z="85">작게</button><button type="button" class="chip" data-z="90">보통</button><button type="button" class="chip" data-z="100">크게</button><button type="button" class="chip" data-z="115">아주 크게</button></div>
     <p class="help">화면 전체의 글씨와 버튼 크기가 함께 바뀌어요. 이 기기에만 저장돼요.</p></section>
+  <section class="cardx" id="syncCard"><h2>부부·가족 공유</h2><div id="syncBody"></div></section>
   <section class="cardx"><h2>화면 모드</h2>
     <div class="chips" id="themeSel"><button type="button" class="chip" data-th="auto">휴대폰 설정 따라가기</button><button type="button" class="chip" data-th="light">화이트 모드</button><button type="button" class="chip" data-th="dark">다크 모드</button></div>
     <p class="help">이 기기에만 저장돼요.</p></section>
@@ -432,6 +446,17 @@ body.hasbar .fab{bottom:calc(150px + env(safe-area-inset-bottom))}
 <div class="sheet" id="rptSheet" hidden role="dialog" aria-modal="true" aria-labelledby="rptTitle"><div class="sin">
   <div class="shd"><button class="nv" id="rptBack" aria-label="닫기" style="width:44px;height:44px;font-size:24px">←</button><h2 id="rptTitle" style="flex:1;font-size:19px"></h2><button class="nv" id="rpPrev" aria-label="이전" style="width:44px;height:44px;font-size:24px">‹</button><button class="nv" id="rpNext" aria-label="다음" style="width:44px;height:44px;font-size:24px">›</button></div>
   <div id="rptBody"></div></div></div>
+<div class="sheet" id="joinSheet" hidden role="dialog" aria-modal="true" aria-labelledby="jnTitle"><div class="sin" style="padding-top:max(24px,env(safe-area-inset-top))">
+  <h2 id="jnTitle" style="margin:8px 0 6px">공유 가계부에 연결할까요?</h2>
+  <p class="glab" style="font-size:15px;line-height:1.6">초대한 사람과 같은 가계부를 함께 쓰게 돼요. 서로 입력한 지출·수입, 목표, 반복 결제가 양쪽 폰에 똑같이 보여요. 언제든 설정에서 연결을 끊을 수 있어요.</p>
+  <section class="cardx" style="margin:12px 0">
+    <label class="fld">가계부에 표시할 내 이름<input id="jnName" maxlength="10" placeholder="예: 아내, 남편, 지수"></label>
+    <p class="glab" id="jnHas" style="margin:12px 0 6px"></p>
+    <label class="jnk"><input type="checkbox" id="jnKeep" checked> 내 기록도 공유 가계부에 합치기</label>
+    <p class="help">체크를 풀면 이 폰의 기존 기록은 지우고, 초대한 사람의 가계부로 시작해요. 지우기 전에 설정에서 백업해 두는 걸 추천해요.</p>
+  </section>
+  <div class="grid2"><button type="button" class="btn ghost" id="jnNo">취소</button><button type="button" class="btn red" id="jnYes">동의하고 연결</button></div>
+</div></div>
 <div id="toast" role="status"><span id="tMsg"></span><button id="tAct" hidden>되돌리기</button></div>
 
 <script>
@@ -471,7 +496,7 @@ $('tAct').addEventListener('click',()=>{if(tFn)tFn();tFn=null;$('toast').classLi
 const norm=e=>{const o=Object.assign({type:'exp'},e);if(LEGACY[o.cat])o.cat=LEGACY[o.cat];if(!o.title&&o.sub)o.title=o.sub;return o};
 const P2=p=>({exp:(p.exp||[]).map(x=>Array.isArray(x)?x:[x.e||'',x.n]),inc:(p.inc||[]).map(x=>Array.isArray(x)?x:[x.e||'',x.n]),pay:p.pay||[]});
 const prefsOut=()=>({exp:S.prefs.exp.map(([e,n])=>({e,n})),inc:S.prefs.inc.map(([e,n])=>({e,n})),pay:S.prefs.pay.slice()});
-function lsSave(){try{localStorage.setItem(LS,JSON.stringify({entries:S.entries,reps:S.reps,sets:local.sets,assets:S.assets,prefs:prefsOut()}))}catch(e){}}
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify({entries:S.entries,reps:S.reps,sets:local.sets,assets:S.assets,prefs:prefsOut()}))}catch(e){}if(typeof syQueue==='function')syQueue()}
 const body=e=>({rep:e.rep||'',type:e.type,date:e.date,time:e.time||'',cat:e.cat,title:e.title||'',memo:e.memo||'',amount:e.amount,pay:e.pay||'',ts:e.ts||Date.now()});
 async function putMany(list){
   if(mode==='db'){for(let i=0;i<list.length;i+=8)await Promise.all(list.slice(i,i+8).map(e=>col.doc(e.id).set(body(e))))}
@@ -502,6 +527,7 @@ async function boot(){
   try{const o=JSON.parse(localStorage.getItem(LS)||'{}');S.entries=(o.entries||[]).map(norm);local.sets=o.sets||{};S.assets=o.assets||[];S.reps=Array.isArray(o.reps)?o.reps:[];if(o.prefs&&o.prefs.exp)S.prefs=P2(o.prefs)}catch(e){}
   else_set();materialize(true);
   fillSet();S.ready=true;render();
+  setTimeout(()=>{if(SY.room)syStart();checkJoin()},0);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&materialize())render()});
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
   note('기록은 이 휴대폰(브라우저)에만 저장돼요. 기기를 바꾸거나 앱을 지우기 전에 설정 탭에서 백업 파일을 저장해 두세요.');
@@ -550,7 +576,7 @@ function calc(yy){
   return {own:G.own,from:G.from,y,inc,goal,capPct,cap,E,spent,got,el,isCur,cy,dy,left:cap-spent,sp:inc?spent/inc*100:0,mm,ms,mb,ml,dl};
 }
 function rowHTML(e){
-  const t=e.title||e.memo||e.cat,meta=[tlabel(e.time),e.pay,e.title&&e.memo?e.memo:''].filter(Boolean).join('   ');
+  const t=e.title||e.memo||e.cat,meta=[SY.members.length>1&&e.by?'👤'+e.by:'',tlabel(e.time),e.pay,e.title&&e.memo?e.memo:''].filter(Boolean).join('   ');
   return `<button class="row" data-id="${esc(e.id)}"><span class="ct">${esc(emo(e.type,e.cat))} ${esc(e.cat)}</span><span><span class="tt">${esc(t)}${e.rep?'<span class="rowrep">🔁</span>':''}</span><span class="meta">${esc(meta)}</span></span><span class="am ${e.type}">${won(+e.amount||0)}</span></button>`;
 }
 const sortE=L=>L.slice().sort((a,b)=>b.date.localeCompare(a.date)||(b.time||'').localeCompare(a.time||'')||(b.ts||0)-(a.ts||0));
@@ -593,6 +619,7 @@ function rGoalCard(c){
   $('mCap').style.left=limPct+'%';$('mPace').hidden=pace==null;if(pace!=null)$('mPace').style.left=pace+'%';
 }
 function rLedger(c){
+  $('welcome').hidden=!(S.ready&&!S.entries.length&&!Object.keys(local.sets).length);
   if(S.y!==S.ly){S.ly=S.y}
   rGoalCard(c);
   for(const b of $('subt').children)b.setAttribute('aria-pressed',b.dataset.s===S.sub);
@@ -777,7 +804,7 @@ function rGoal(c){
   $('presets').innerHTML=[30,40,50,60,70].map(p=>`<button type="button" class="chip" data-p="${p}" aria-pressed="${S.set.goal===p}">${p}%</button>`).join('');
   rCalc();rReports();
 }
-function rSettings(){instState();if(!ED.box||ED.box.id!=='edList'){ED={t:ED.t==='pay'||ED.t==='inc'?ED.t:'exp',w:null,pick:-1,box:$('edList')}}drawEd();bkInfo();drawZ();drawTh()}
+function rSettings(){instState();drawSync();if(!ED.box||ED.box.id!=='edList'){ED={t:ED.t==='pay'||ED.t==='inc'?ED.t:'exp',w:null,pick:-1,box:$('edList')}}drawEd();bkInfo();drawZ();drawTh()}
 $('inc').addEventListener('input',()=>{fmtIn($('inc'));S.set.income=num($('inc').value);saveSet();render()});
 $('goal').addEventListener('input',()=>{S.set.goal=Math.min(100,Math.max(0,Math.round(+$('goal').value||0)));saveSet();render()});
 $('presets').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;S.set.goal=+b.dataset.p;fillSet();saveSet();render()});
@@ -1082,7 +1109,7 @@ async function saveEntry(keep){
     const nx=nextOcc(r);toast((F.ruleId?'반복 결제를 고쳤어요':`${repDesc(r)} 반복 등록`)+(added?` · 오늘까지 ${added}건 기록`:'')+(nx?` · 다음 ${+nx.slice(5,7)}/${+nx.slice(8)}`:''));
     S.repOpen=true;closeSheet();render();return}
   let list;
-  if(F.id)list=[Object.assign({id:F.id,amount:amt,ts:F.ts||Date.now()},base,F.fromRule?{rep:F.fromRule}:{})];
+  if(F.id){const prev=S.entries.find(x=>x.id===F.id)||{};list=[Object.assign({id:F.id,amount:amt,ts:F.ts||Date.now()},base,F.fromRule?{rep:F.fromRule}:{},prev.by?{by:prev.by}:{})]}
   else if(F.rep==='none')list=[Object.assign({id:newId('e'),amount:amt,ts:Date.now()},base)];
   else{const n=Math.max(2,Math.min(60,F.n||2)),each=Math.floor(amt/n),t=base.title||base.cat;
     list=Array.from({length:n},(_,i)=>Object.assign({},base,{id:newId('e'),date:addM(base.date,i),title:`${t} (${i+1}/${n})`,amount:i===n-1?amt-each*(n-1):each,ts:Date.now()+i}))}
@@ -1109,7 +1136,7 @@ const KW={
     [['식비'],['밥','점심','저녁','아침','식사','파스타','피자','치킨','족발','보쌈','라면','김밥','국밥','초밥','스시','고기','삼겹','갈비','곱창','햄버거','버거','떡볶이','짜장','짬뽕','중식','일식','양식','한식','분식','배달','배민','요기요','쿠팡이츠','회식','외식','식당','반찬','장보기','도시락','샐러드','쌀국수','돈까스','냉면','우동','술','맥주','소주','와인','안주','야식','과일','우유','계란','프로틴','닭가슴살']],
     [['카페','간식','커피'],['커피','카페','스벅','스타벅스','투썸','메가커피','빽다방','이디야','라떼','아메리카노','디저트','케이크','빵','베이커리','아이스크림','음료','차']],
     [['교통','차량'],['주유','기름','택시','버스','지하철','전철','교통','톨게이트','통행료','하이패스','주차','세차','엔진오일','정비','타이어','자동차','차량','대리','카카오t']],
-    [['부산교통','교통비'],['ktx','기차','srt','비행기','항공','고속버스','부산']],
+    [['교통비','여행','교통'],['ktx','기차','srt','비행기','항공','고속버스']],
     [['마트','편의점'],['마트','편의점','gs25','cu','세븐','이마트','홈플','홈플러스','롯데마트','코스트코','쿠팡','컬리','노브랜드']],
     [['생활'],['다이소','세제','휴지','샴푸','치약','칫솔','생필품','가구','가전','청소','이불','수건','주방','올리브영']],
     [['패션','미용'],['옷','바지','셔츠','티셔츠','자켓','패딩','코트','신발','운동화','가방','모자','미용실','헤어','커트','펌','염색','화장품','네일','안경','시계']],
@@ -1192,7 +1219,7 @@ function parseLine(line){
   const dt=parseDate(s);out.date=dt.date;if(dt.raw)s=s.replace(dt.raw,' ');
   const tm=parseTime(s);if(tm){out.time=tm.t;s=s.replace(tm.raw,' ')}
   const mo=parseMoney(s);if(!mo)return {err:'money',line};out.amount=mo.v;s=s.slice(0,mo.idx)+' '+s.slice(mo.idx+mo.raw.length);
-  out.type=INC_HINT.test(line)||(/용돈/.test(line)&&!/엄마|아빠|부모|어머니|아버지|동생|조카|할머니|할아버지|윤지|여자친구|주고|드림|드렸|줬/.test(line))?'inc':'exp';
+  out.type=INC_HINT.test(line)||(/용돈/.test(line)&&!/엄마|아빠|부모|어머니|아버지|동생|조카|할머니|할아버지|여자친구|남자친구|애인|주고|드림|드렸|줬/.test(line))?'inc':'exp';
   if(/지출|결제|샀|씀|썼|먹|마심|냄|지불|구매|주문/.test(line)&&!/월급|급여|상여|성과급|보너스|용돈|연말정산|환급/.test(line))out.type='exp';
   const pay=findPay(s);out.pay=pay?pay.p:(S.lastPay||S.prefs.pay[0]||'');if(pay&&pay.raw)s=s.replace(new RegExp('\\S*'+pay.raw.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\S*','i'),' ');s=s.replace(/(?<=^|\s)(카드|현금|카드로|현금으로|체크카드|신용카드)(?=\s|$)/g,' ');
   const [cat,why]=guessCat(out.type,s);out.cat=cat;out.why=why;
@@ -1216,7 +1243,7 @@ function splitMsg(msg){const out=[];
   }
   let last='';return out.map(x=>{const d=parseDate(' '+x+' ');if(d.raw){last=d.raw;return x}return last?last+' '+x:x})}
 function chatHTML(){
-  if(!CHAT.length)return `<div class="cb2 bot"><b>문장으로 바로 입력할 수 있어요</b><span>예) 12.18 파스타 56000원 · 어제 스벅 5천원 삼성카드 · 월급 4110922원</span></div>`;
+  if(!CHAT.length)return `<div class="cb2 bot"><b>문장으로 바로 입력할 수 있어요</b><span>예) 12.18 파스타 56000원 · 어제 스벅 5천원 삼성카드 · 월급 3500000원</span></div>`;
   return CHAT.slice(-8).map(c=>{if(c.who==='me')return `<div class="cb2 me">${esc(c.text)}</div>`;
     if(c.err)return `<div class="cb2 bot"><span>${esc(c.err)}</span></div>`;
     const e=S.entries.find(x=>x.id===c.id),gone=!e;const x=e||c.snap;const d=x.date,wd=WD[new Date(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10)).getDay()];
@@ -1243,7 +1270,7 @@ $('chatLog').addEventListener('click',async e=>{const ed=e.target.closest('[data
 $('chatClr').addEventListener('click',()=>{CHAT=[];chatSave();drawChat()});
 
 // ---------- monthly / yearly spending reports
-const RP={mode:'m',open:null,cat:null,more:false};
+const RP={mode:'m',open:null,cat:null,more:false,y:null};
 const upTo=L=>L.filter(e=>e.date<=TODAY);
 const sumBy=(L,key)=>{const o={};for(const e of L){if(e.type!=='exp')continue;const k=e[key]||'미지정';o[k]=(o[k]||0)+(+e.amount||0)}return o};
 const isDone=(y,m)=>{const last=ymk(y,m)+'-'+pad(dim(y,m));return TODAY>=last};
@@ -1298,17 +1325,18 @@ function yInsights(s){
 function rReports(){
   const box=$('rptList');if(!box)return;
   for(const b of $('rptMode').children)b.setAttribute('aria-pressed',b.dataset.rm===RP.mode);
-  const y=S.y,cy=NOW.getFullYear();let h='';
+  const cy=NOW.getFullYear(),ys=[...new Set(S.entries.map(e=>+e.date.slice(0,4)))].filter(v=>v<=cy).sort((a,b)=>b-a);
+  if(!RP.y||!ys.includes(RP.y))RP.y=ys[0]||cy;const y=RP.y;let h='';
   if(RP.mode==='m'){
+    if(ys.length>1)h+=`<div class="chips rpys" role="group" aria-label="연도">${ys.map(v=>`<button type="button" class="chip" data-ry="${v}" aria-pressed="${v===y}">${v}년</button>`).join('')}</div>`;
     const last=y<cy?11:y>cy?-1:NOW.getMonth(),ms=[];for(let m=last;m>=0;m--){const s=mStat(y,m);if(s.exp||s.inc)ms.push(s)}
-    if(!ms.length)h=`<p class="glab">${y}년 기록이 없어요.</p>`;
+    if(!ms.length)h+=`<p class="glab">${y}년 기록이 없어요.</p>`;
     h+=ms.slice(0,RP.more?12:4).map(s=>{const ins=mInsights(s),over=s.lim&&s.exp>s.lim;const [py,pmn]=pm1(s.y,s.m),pe=tot(upTo(inMonth(py,pmn)),'exp');
       return `<button class="rcard" data-rp="m:${s.y}-${s.m}"><span class="rh"><b>${s.m+1}월 리포트</b>${s.done?'':'<span class="gbadge">진행 중 · 말일에 완성</span>'}${s.lim?`<span class="gbadge ${over?'bad':'ok'}">${over?'한도 초과':'한도 안'}</span>`:''}</span>
         <span class="r3"><span><small>지출</small><b class="n exp">${man(s.exp)}</b><small class="n">${pe?'전월 '+pctS(s.exp,pe):'&nbsp;'}</small></span><span><small>수입</small><b class="n inc">${man(s.inc)}</b><small>&nbsp;</small></span><span><small>이달 저축률</small><b class="n">${s.inc&&(s.done||s.inc>=s.exp)?Math.round((s.inc-s.exp)/s.inc*100)+'%':s.done?'—':'월급 전'}</b><small>&nbsp;</small></span></span>
         <span class="rins">${ins.slice(0,3).map(t=>`<span>· ${esc(t)}</span>`).join('')}</span><span class="rmore">자세히 보기 ›</span></button>`}).join('');
     if(ms.length>4)h+=`<button type="button" class="btn ghost" id="rpMore" style="margin-top:4px">${RP.more?'접기':`이전 달 더 보기 (${ms.length-4}개)`}</button>`;
   }else{
-    const ys=[...new Set(S.entries.map(e=>e.date.slice(0,4)))].map(Number).filter(v=>v<=cy).sort((a,b)=>b-a);
     h=ys.map(yy=>{const s=yStat(yy),ins=yInsights(s),r=s.c.inc?(1-s.exp/s.c.inc)*100:null;
       return `<button class="rcard" data-rp="y:${yy}"><span class="rh"><b>${yy}년 리포트</b>${s.done?'':'<span class="gbadge">진행 중 · 12/31에 완성</span>'}${s.done&&r!=null?`<span class="gbadge ${r>=s.c.goal?'ok':'bad'}">${r>=s.c.goal?'목표 달성':'목표 미달'}</span>`:''}</span>
         <span class="r3"><span><small>지출</small><b class="n exp">${man(s.exp)}</b></span><span><small>수입</small><b class="n inc">${man(s.inc)}</b></span><span><small>저축률</small><b class="n">${r!=null?Math.round(r)+'%':s.inc?Math.round((s.inc-s.exp)/s.inc*100)+'%':'—'}</b></span></span>
@@ -1350,12 +1378,167 @@ function drawReport(){
 }
 function shiftReport(d){const [k,v]=RP.open.split(':');if(k==='m'){let [y,m]=v.split('-').map(Number);m+=d;if(m<0){m=11;y--}if(m>11){m=0;y++}if(ymk(y,m)>TODAY.slice(0,7))return;RP.open=`m:${y}-${m}`}else{const y=+v+d;if(y>NOW.getFullYear())return;RP.open='y:'+y}RP.cat=null;drawReport();$('rptSheet').scrollTo(0,0)}
 $('rptMode').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){RP.mode=b.dataset.rm;rReports()}});
-$('rptList').addEventListener('click',e=>{if(e.target.closest('#rpMore')){RP.more=!RP.more;rReports();return}const c=e.target.closest('[data-rp]');if(c)openReport(c.dataset.rp)});
+$('rptList').addEventListener('click',e=>{if(e.target.closest('#rpMore')){RP.more=!RP.more;rReports();return}const yb=e.target.closest('[data-ry]');if(yb){RP.y=+yb.dataset.ry;RP.more=false;rReports();return}const c=e.target.closest('[data-rp]');if(c)openReport(c.dataset.rp)});
 $('rptBack').addEventListener('click',closeReport);$('rpPrev').addEventListener('click',()=>shiftReport(-1));$('rpNext').addEventListener('click',()=>shiftReport(1));
 $('rptBody').addEventListener('click',e=>{const r=e.target.closest('.row[data-id]');if(r){const x=S.entries.find(z=>z.id===r.dataset.id);if(x)openSheet(x);return}
   const m2=e.target.closest('[data-rm2]');if(m2){openReport(`m:${RP.open.slice(2)}-${m2.dataset.rm2}`);return}
   const c=e.target.closest('[data-rc]');if(c){RP.cat=RP.cat===c.dataset.rc?null:c.dataset.rc;drawReport()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('rptSheet').hidden&&$('sheet').hidden)closeReport()});
+
+// ---------- shared ledger (couples): Firebase + on-device AES-GCM encryption
+const FBCFG={apiKey:"AIzaSyD549LvxJzJsprdQTQo75p-83sEIy8Q2f4",authDomain:"gagyebu-4850d.firebaseapp.com",projectId:"gagyebu-4850d",storageBucket:"gagyebu-4850d.firebasestorage.app",messagingSenderId:"725397982830",appId:"1:725397982830:web:4a6cd4c2cf7fbc1c3ce07f"}; // Firebase 웹 앱 설정값 (공개용)
+const SYK='savings-ledger-sync',SYS='savings-ledger-syncsig';
+const SY={on:false,room:null,keyB64:null,key:null,name:'',uid:null,members:[],names:{},sig:new Map(),stHash:'',stU:0,applying:false,status:'',unsub:[],timer:null,busy:false,again:false};
+try{const o=JSON.parse(localStorage.getItem(SYK)||'null');if(o&&o.room&&o.key){SY.room=o.room;SY.keyB64=o.key;SY.name=o.name||'';SY.stHash=o.stHash||'';SY.stU=o.stU||0}}catch(e){}
+try{const o=JSON.parse(localStorage.getItem(SYS)||'{}');SY.sig=new Map(Object.entries(o))}catch(e){}
+const syPersist=()=>{try{localStorage.setItem(SYK,JSON.stringify({room:SY.room,key:SY.keyB64,name:SY.name,stHash:SY.stHash,stU:SY.stU}));localStorage.setItem(SYS,JSON.stringify(Object.fromEntries(SY.sig)))}catch(e){}};
+const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const ub64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+const rid=n=>{const a='abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=crypto.getRandomValues(new Uint8Array(n));return [...r].map(x=>a[x%a.length]).join('')};
+async function syKey(){if(!SY.key)SY.key=await crypto.subtle.importKey('raw',ub64(SY.keyB64),'AES-GCM',false,['encrypt','decrypt']);return SY.key}
+async function enc(obj){const iv=crypto.getRandomValues(new Uint8Array(12)),data=new TextEncoder().encode(JSON.stringify(obj));
+  let buf=data;try{if(window.CompressionStream){buf=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer())}}catch(e){buf=data}
+  const z=buf!==data?1:0,c=await crypto.subtle.encrypt({name:'AES-GCM',iv},await syKey(),buf);return {iv:b64(iv),c:b64(c),z}}
+async function dec(d){if(!d||!d.c)return null;const p=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(d.iv)},await syKey(),ub64(d.c)));
+  const raw=d.z?new Uint8Array(await new Response(new Blob([p]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()):p;return JSON.parse(new TextDecoder().decode(raw))}
+const esig=e=>fnv([e.id,e.type,e.date,e.time,e.cat,e.title,e.memo,e.amount,e.pay,e.rep||'',e.by||''].join('\u0001'));
+const stateObj=()=>({sets:local.sets,reps:S.reps,assets:S.assets,prefs:prefsOut()});
+const shash=o=>fnv(JSON.stringify(o));
+// ---- backend: Firebase (or a test double injected as window.__SB)
+let SB=null;
+async function sbInit(){
+  if(SB)return SB;
+  if(window.__SB){SB=window.__SB;SY.uid=await SB.init();return SB}
+  if(!FBCFG)throw new Error('noconfig');
+  const V='https://www.gstatic.com/firebasejs/10.12.2/';
+  const [A,Au,F]=await Promise.all([import(V+'firebase-app.js'),import(V+'firebase-auth.js'),import(V+'firebase-firestore.js')]);
+  const app=A.initializeApp(FBCFG),auth=Au.getAuth(app);
+  if(!auth.currentUser){await new Promise(r=>{const u=Au.onAuthStateChanged(auth,()=>{u();r()})})}
+  if(!auth.currentUser)await Au.signInAnonymously(auth);
+  const db=F.getFirestore(app),R=r=>F.doc(db,'rooms',r),M=(r,id)=>F.doc(db,'rooms',r,'m',id),ST=r=>F.doc(db,'rooms',r,'s','state');
+  SY.uid=auth.currentUser.uid;
+  SB={
+    createRoom:(r,name)=>F.setDoc(R(r),{members:[SY.uid],names:{[SY.uid]:name},open:true,created:Date.now()}),
+    joinRoom:(r,name)=>F.updateDoc(R(r),{members:F.arrayUnion(SY.uid),['names.'+SY.uid]:name}),
+    leaveRoom:r=>F.updateDoc(R(r),{members:F.arrayRemove(SY.uid)}),
+    rename:(r,name)=>F.updateDoc(R(r),{['names.'+SY.uid]:name}),
+    watchRoom:(r,cb,err)=>F.onSnapshot(R(r),s=>cb(s.exists()?s.data():null),err),
+    watchMonths:(r,cb,err)=>F.onSnapshot(F.collection(db,'rooms',r,'m'),s=>cb(s.docChanges().filter(c=>c.type!=='removed').map(c=>({id:c.doc.id,data:c.doc.data()}))),err),
+    watchState:(r,cb,err)=>F.onSnapshot(ST(r),s=>cb(s.exists()?s.data():null),err),
+    txMonth:(r,id,fn)=>F.runTransaction(db,async t=>{const ref=M(r,id),s=await t.get(ref);t.set(ref,await fn(s.exists()?s.data():null))}),
+    txState:(r,fn)=>F.runTransaction(db,async t=>{const ref=ST(r),s=await t.get(ref);const nd=await fn(s.exists()?s.data():null);if(nd)t.set(ref,nd)}),
+  };
+  return SB;
+}
+function syStatus(t){SY.status=t;const el=$('syncState');if(el)el.textContent=t}
+// ---- push local changes (diff against what the server already has)
+function syQueue(){if(!SY.on||SY.applying)return;clearTimeout(SY.timer);SY.timer=setTimeout(syPush,700)}
+async function syPush(){
+  if(!SY.on)return;if(SY.busy){SY.again=true;return}SY.busy=true;
+  try{
+    for(const e of S.entries)if(!e.by&&!SY.sig.has(e.id))e.by=SY.name;
+    const months=new Map(),add=(m,k,v)=>{if(!months.has(m))months.set(m,{up:new Map(),del:new Set()});months.get(m)[k] instanceof Map?months.get(m)[k].set(v.id,v):months.get(m)[k].add(v)};
+    const cur=new Map();for(const e of S.entries){const h=esig(e),m=e.date.slice(0,7);cur.set(e.id,1);const old=SY.sig.get(e.id);
+      if(!old||old.split('|')[0]!==h){add(m,'up',e);if(old&&old.split('|')[1]!==m)add(old.split('|')[1],'del',e.id)}}
+    for(const [id,v] of SY.sig)if(!cur.has(id))add(v.split('|')[1],'del',id);
+    const now=Date.now();let n=0;
+    for(const [m,ch] of months){
+      await SB.txMonth(SY.room,m,async old=>{const arr=old?((await dec(old))||[]):[],map=new Map(arr.map(x=>[x.id,x]));
+        for(const id of ch.del)if(!ch.up.has(id))map.set(id,{id,del:1,u:now});
+        for(const [id,e] of ch.up){const o=map.get(id);if(o&&o.u>now)continue;map.set(id,Object.assign({},e,{u:now}))}
+        return Object.assign(await enc([...map.values()]),{t:now,n:map.size})});
+      for(const [id,e] of ch.up)SY.sig.set(id,esig(e)+'|'+m);for(const id of ch.del)if(!ch.up.has(id)&&!cur.has(id))SY.sig.delete(id);n+=ch.up.size+ch.del.size}
+    const st=stateObj(),h=shash(st);
+    if(h!==SY.stHash){await SB.txState(SY.room,async old=>{if(old&&old.u>now)return null;return Object.assign(await enc(st),{u:now})});SY.stHash=h;SY.stU=now}
+    syPersist();syStatus(`동기화됨 · ${new Date().toTimeString().slice(0,5)}`);
+  }catch(e){syStatus('동기화 실패 — 인터넷 연결을 확인해 주세요');console.warn(e)}
+  finally{SY.busy=false;if(SY.again){SY.again=false;syQueue()}}
+}
+// ---- apply changes from the other phone
+async function syApplyMonths(list){
+  let ch=0;for(const {id:m,data} of list){let arr;try{arr=await dec(data)}catch(e){syStatus('암호를 풀 수 없어요 — 초대 링크가 맞는지 확인해 주세요');continue}if(!arr)continue;
+    const idx=new Map(S.entries.map((e,i)=>[e.id,i]));
+    for(const x of arr){const old=SY.sig.get(x.id),i=idx.get(x.id),loc=i!=null?S.entries[i]:null;
+      // skip anything this phone changed but hasn't sent yet (edits win until pushed; local deletes stay deleted)
+      if(loc&&(!old||old.split('|')[0]!==esig(loc)))continue;
+      if(!loc&&old&&!x.del)continue;
+      if(x.del){if(loc&&old&&old.split('|')[1]===m){S.entries.splice(i,1);idx.clear();S.entries.forEach((e,j)=>idx.set(e.id,j));ch++}if(old&&old.split('|')[1]===m)SY.sig.delete(x.id);continue}
+      const e=Object.assign({},x);delete e.u;const h=esig(e);if(old&&old.split('|')[0]===h&&loc)continue;
+      if(loc)S.entries[i]=e;else{S.entries.push(e);idx.set(e.id,S.entries.length-1)}SY.sig.set(e.id,h+'|'+m);ch++}}
+  if(ch){SY.applying=true;LEARN=null;lsSave();SY.applying=false;syPersist();render()}
+  syStatus(`동기화됨 · ${new Date().toTimeString().slice(0,5)}`);
+}
+async function syApplyState(d){if(!d||!(d.u>SY.stU))return;const pending=shash(stateObj())!==SY.stHash;if(pending&&SY.stHash)return;
+  let o;try{o=await dec(d)}catch(e){return}if(!o)return;
+  local.sets=o.sets||{};S.reps=Array.isArray(o.reps)?o.reps:[];S.assets=o.assets||[];if(o.prefs&&o.prefs.exp)S.prefs=P2(o.prefs);
+  SY.stHash=shash(stateObj());SY.stU=d.u;SY.applying=true;else_set();fillSet();ED.w=null;lsSave();SY.applying=false;
+  if(SY.merge){const g=SY.merge;SY.merge=null;for(const t of ['exp','inc'])for(const x of g.prefs[t])if(!S.prefs[t].some(y=>y[1]===x[1]))S.prefs[t].push(x);
+    for(const p of g.prefs.pay)if(!S.prefs.pay.includes(p))S.prefs.pay.push(p);for(const r of g.reps)if(!S.reps.some(y=>y.id===r.id))S.reps.push(r);for(const a of g.assets)if(!S.assets.some(y=>y.id===a.id))S.assets.push(a);lsSave()}
+  syPersist();render()}
+async function syStart(){
+  try{syStatus('연결하는 중…');await sbInit();await syKey();SY.unsub.forEach(u=>{try{u()}catch(e){}});SY.unsub=[];
+    const err=e=>{syStatus(/permission/i.test(String(e&&e.code||e))?'이 공유 가계부에 접근할 수 없어요 (연결이 끊겼을 수 있어요)':'동기화 실패 — 잠시 후 다시 시도할게요');console.warn(e)};
+    SY.unsub.push(SB.watchRoom(SY.room,d=>{if(!d)return;SY.members=d.members||[];SY.names=d.names||{};if(!SY.members.includes(SY.uid)){syStatus('연결이 끊긴 공유 가계부예요');}drawSync();render()},err));
+    SY.unsub.push(SB.watchMonths(SY.room,l=>syApplyMonths(l),err));
+    SY.unsub.push(SB.watchState(SY.room,d=>syApplyState(d),err));
+    SY.on=true;drawSync();syQueue();
+  }catch(e){SY.on=false;syStatus(e&&e.message==='noconfig'?'서버 설정이 아직 안 됐어요':'연결하지 못했어요 — 인터넷 연결을 확인해 주세요');console.warn(e);drawSync()}
+}
+const inviteUrl=()=>APP_URL+'#join='+SY.room+'.'+SY.keyB64;
+async function syCreate(name){
+  SY.name=name||'나';SY.room=rid(20);SY.keyB64=b64(crypto.getRandomValues(new Uint8Array(32)));SY.key=null;SY.sig=new Map();SY.stHash='';SY.stU=0;
+  try{await sbInit();await SB.createRoom(SY.room,SY.name)}catch(e){SY.room=null;SY.keyB64=null;toast(e&&e.message==='noconfig'?'서버 설정이 아직 안 됐어요':'연결하지 못했어요. 인터넷 연결을 확인해 주세요');drawSync();return}
+  syPersist();await syStart();toast('공유 가계부를 만들었어요. 초대 링크를 보내세요');
+}
+async function syJoin(room,key,name,keepMine){
+  SY.name=name||'나';SY.room=room;SY.keyB64=key;SY.key=null;SY.sig=new Map();SY.stU=0;
+  try{await sbInit();await syKey();await SB.joinRoom(room,SY.name)}catch(e){SY.room=null;SY.keyB64=null;toast('연결하지 못했어요. 링크가 맞는지, 인터넷이 되는지 확인해 주세요');console.warn(e);drawSync();return false}
+  if(!keepMine){S.entries=[];S.reps=[];S.assets=[];SY.applying=true;lsSave();SY.applying=false}
+  SY.merge=keepMine?{prefs:JSON.parse(JSON.stringify(S.prefs)),reps:S.reps.slice(),assets:S.assets.slice()}:null;
+  SY.stHash=shash(stateObj());syPersist();await syStart();toast('연결했어요. 이제 서로의 기록이 같이 보여요');return true;
+}
+async function syLeave(){
+  try{if(SB&&SY.room)await SB.leaveRoom(SY.room)}catch(e){}
+  SY.unsub.forEach(u=>{try{u()}catch(e){}});SY.unsub=[];Object.assign(SY,{on:false,room:null,keyB64:null,key:null,members:[],names:{},sig:new Map(),stHash:'',stU:0});
+  try{localStorage.removeItem(SYK);localStorage.removeItem(SYS)}catch(e){}drawSync();render();toast('연결을 끊었어요. 지금까지 기록은 이 폰에 그대로 남아요');
+}
+function drawSync(){
+  const B=$('syncBody');if(!B)return;
+  if(!SY.room){B.innerHTML=`<p class="glab">배우자·가족과 같은 가계부를 각자 폰에서 함께 써요. 기록은 이 폰에서 암호화된 뒤 저장돼서, 초대받은 사람 말고는 아무도 못 봐요.</p>
+    <label class="fld" style="margin-top:10px">가계부에 표시할 내 이름<input id="syName" maxlength="10" placeholder="예: 남편, 아내, 민수" value="${esc(SY.name||'')}"></label>
+    <button type="button" class="btn" id="syMake" style="margin-top:10px">연결하기 (초대 링크 만들기)</button>
+    <p class="help">${FBCFG||window.__SB?'지금 이 폰의 기록이 공유 가계부의 시작 기록이 돼요.':'⚠️ 서버 설정이 아직 안 돼 있어서 지금은 연결할 수 없어요.'}</p>`;return}
+  const names=SY.members.map(u=>SY.names[u]||'이름 없음'+(u===SY.uid?' (나)':'')).map((n,i)=>SY.members[i]===SY.uid?n+' (나)':n);
+  B.innerHTML=`<div class="kv"><span>상태</span><b id="syncState" style="white-space:normal;text-align:right">${esc(SY.status||'')}</b></div>
+    <div class="kv"><span>함께 쓰는 사람</span><b style="white-space:normal;text-align:right">${esc(names.join(', ')||'—')}</b></div>
+    ${SY.members.length<2?'<p class="glab" style="margin:8px 0">아직 혼자예요. 아래 초대 링크를 배우자에게 보내세요. 배우자가 링크를 열고 동의하면 연결돼요.</p>':''}
+    <div class="grid2" style="margin-top:10px"><button type="button" class="btn" id="syShare">초대 링크 보내기</button><button type="button" class="btn ghost" id="syCopy">링크 복사</button></div>
+    <label class="fld" style="margin-top:12px">내 이름<input id="syName2" maxlength="10" value="${esc(SY.name)}"></label>
+    <button type="button" class="del" id="syLeave" style="margin-top:10px">연결 끊기</button>
+    <p class="help">초대 링크는 공유 가계부의 열쇠예요. 새 폰으로 바꿀 때도 이 링크로 다시 들어올 수 있으니, 둘만 아는 곳에 보관하세요. 목표설정의 실수령액은 두 사람 것을 합쳐서 넣으면 부부 저축률이 나와요.</p>`;
+}
+$('syncBody').addEventListener('click',async e=>{
+  if(e.target.closest('#syMake')){const n=$('syName').value.trim();if(!n){$('syName').focus();toast('내 이름을 넣어 주세요');return}e.target.closest('#syMake').disabled=true;await syCreate(n);return}
+  if(e.target.closest('#syShare')){const url=inviteUrl(),data={title:'공유 가계부 초대',text:`${SY.name}님이 저축률 가계부를 같이 쓰자고 초대했어요. 링크를 열고 동의하면 연결돼요.`,url};
+    try{if(navigator.share){await navigator.share(data);return}}catch(x){if(x&&x.name==='AbortError')return}
+    try{await navigator.clipboard.writeText(data.text+'\n'+url);toast('초대 링크를 복사했어요')}catch(x){toast('링크 복사에 실패했어요')}return}
+  if(e.target.closest('#syCopy')){try{await navigator.clipboard.writeText(inviteUrl());toast('초대 링크를 복사했어요')}catch(x){toast('링크 복사에 실패했어요')}return}
+  const lv=e.target.closest('#syLeave');if(lv){if(!lv.classList.contains('arm')){lv.classList.add('arm');lv.textContent='한 번 더 누르면 연결이 끊겨요';return}await syLeave()}
+});
+$('syncBody').addEventListener('change',async e=>{if(e.target.id==='syName2'){const n=e.target.value.trim();if(!n)return;SY.name=n;syPersist();try{await SB.rename(SY.room,n)}catch(x){}toast('이름을 바꿨어요')}});
+// ---- invite link → consent screen
+let JOIN=null;
+function checkJoin(){const m=location.hash.match(/^#join=([A-Za-z0-9]{10,40})\.([A-Za-z0-9_-]{30,60})$/);if(!m)return false;
+  history.replaceState(null,'',location.pathname+location.search+'#settings');JOIN={room:m[1],key:m[2]};
+  if(SY.room===JOIN.room){toast('이미 연결된 공유 가계부예요');JOIN=null;return false}
+  $('jnName').value=SY.name||'';$('jnHas').textContent=S.entries.length?`이 폰에 기록 ${fmt(S.entries.length)}건이 있어요.`:'이 폰에는 아직 기록이 없어요.';
+  $('jnKeep').parentElement.hidden=!S.entries.length;$('joinSheet').hidden=false;document.body.style.overflow='hidden';return true}
+$('jnNo').addEventListener('click',()=>{JOIN=null;$('joinSheet').hidden=true;document.body.style.overflow=''});
+$('jnYes').addEventListener('click',async()=>{if(!JOIN)return;const n=$('jnName').value.trim();if(!n){$('jnName').focus();toast('내 이름을 넣어 주세요');return}
+  if(SY.room){await syLeave()}
+  $('jnYes').disabled=true;const ok=await syJoin(JOIN.room,JOIN.key,n,$('jnKeep').checked);$('jnYes').disabled=false;
+  if(ok){JOIN=null;$('joinSheet').hidden=true;document.body.style.overflow='';location.hash='#ledger'}});
+addEventListener('hashchange',()=>{if(/^#join=/.test(location.hash))checkJoin()});
 
 // ---------- year
 function yearChanged(){if(mode==='local'){else_set();fillSet()}else if(mode==='db')subSet();render()}
