@@ -1148,8 +1148,8 @@ const KW={
     [['교통','차량'],['주유','기름','택시','버스','지하철','전철','교통','톨게이트','통행료','하이패스','주차','세차','엔진오일','정비','타이어','자동차','차량','대리','카카오t']],
     [['교통비','여행','교통'],['ktx','기차','srt','비행기','항공','고속버스']],
     [['마트','편의점'],['마트','편의점','gs25','cu','세븐','이마트','홈플','홈플러스','롯데마트','코스트코','쿠팡','컬리','노브랜드']],
-    [['생활'],['다이소','세제','휴지','샴푸','치약','칫솔','생필품','가구','가전','청소','이불','수건','주방','올리브영']],
-    [['패션','미용'],['옷','바지','셔츠','티셔츠','자켓','패딩','코트','신발','운동화','가방','모자','미용실','헤어','커트','펌','염색','화장품','네일','안경','시계']],
+    [['생활용품','생활'],['다이소','세제','휴지','샴푸','치약','칫솔','생필품','가구','가전','청소','이불','수건','주방','올리브영']],
+    [['패션','미용','의류','옷','쇼핑'],['옷','쇼핑','아울렛','백화점','무신사','지그재그','에이블리','유니클로','자라','바지','셔츠','티셔츠','자켓','패딩','코트','신발','운동화','가방','모자','미용실','헤어','커트','펌','염색','화장품','네일','안경','시계']],
     [['주거','통신'],['월세','관리비','가스','전기','수도','인터넷','통신','휴대폰','핸드폰','요금','전세','이자','넷플릭스','유튜브','구독','멤버십']],
     [['건강'],['병원','약국','약','치과','한의원','안과','피부과','진료','검진','헬스','pt','필라테스','요가','보험','마사지','영양제','마라톤']],
     [['교육'],['책','도서','강의','인강','학원','시험','자격증','교재','응시','공부','gpt','제미나이','클로드']],
@@ -1173,7 +1173,7 @@ function learn(){if(LEARN&&LEARN_N===S.entries.length)return LEARN;const L={exp:
   for(const e of S.entries){const m=L[e.type]||L.exp,t=normT(e.title);if(!t)continue;
     for(const w of new Set([t,...toksOf(t)])){let o=m.get(w);if(!o){o={};m.set(w,o)}o[e.cat]=(o[e.cat]||0)+1}}
   LEARN=L;LEARN_N=S.entries.length;return L}
-function prefCat(type,keys){const list=S.prefs[type].map(x=>x[1]);for(const k of keys){const f=list.find(n=>n.includes(k));if(f)return f}return null}
+function prefCat(type,keys){const list=S.prefs[type].map(x=>x[1]);for(const k of keys){const f=list.find(n=>n===k||n.split('/').includes(k))||list.find(n=>n.includes(k));if(f)return f}return null}
 function guessCat(type,text){
   const list=S.prefs[type].map(x=>x[1]),low=text.toLowerCase();
   // 1) category name typed directly
@@ -1224,6 +1224,23 @@ function findPay(s){const low=s.toLowerCase();let best=null;
     if(low.includes(pl))return {p,raw:p};if(core.length>=2&&low.includes(core)&&(!best||core.length>best.c))best={p,raw:core,c:core.length}}
   if(/카드로|카드\s*결제/.test(low)&&!best){const c=S.prefs.pay.find(x=>/카드/.test(x));if(c)best={p:c,raw:''}}
   return best}
+// 내용은 짧게: '옷 쇼핑하고 함' → '옷쇼핑'
+const VEND=/^(.{1,}?)(하고|했고|했음|했어|했다|했는데|했네|했지|했던|해서|하러|하는데|하다가|하기|하는|한거|한것|함|함ㅋ|했슴|했습니다|합니다|해씀|햇음|햇어)$/;
+const DROPW=new Set(['하고','했고','했음','했어','했다','했는데','해서','하러','함','함요','했슴','햇음','먹고','먹음','먹었음','먹었는데','먹으러','먹은','사고','사서','샀는데','샀음','산','가서','갔다가','갔음','갔는데','가서','와서','왔음','보고','봤음','하나','거','것','거임','것임','좀','그냥','너무','진짜','완전','엄청','많이','조금','살짝','오랜만에','처음으로','또','다시','같이','혼자','잠깐','있음','있었음','됨','되서','돼서','감','옴','먹','삼','샀','씀','썼','쓰고','쓴','써서','내고','냈음','타고','탐','위해','위해서','때문에','해','했','하는','한','할','드림','드렸음','드렸어','줌','줬음','받고','받음','받았음','받아서','마시고','마심','마셨음','시킴','시켜서','주문함','결제함','계산함','옴']);
+function summT(t){
+  let w=String(t||'').split(/\s+/).filter(Boolean).map(x=>{
+    if(DROPW.has(x))return '';
+    if(/^(아침|점심|저녁|밤|새벽|오전|오후|퇴근|출근|주말)(에|에는|때|길에|후)$/.test(x))return '';
+    if(/(카드|페이|pay)$/i.test(x)&&x.length>=3)return '';
+    if(/(랑|이랑|하고랑|와함께|과함께|하고같이)$/.test(x)&&x.length>=2)return '';
+    const v=x.match(VEND);if(v&&v[1].length>=1&&!DROPW.has(v[1]))x=v[1];
+    x=x.replace(/(먹고|먹음|먹었음|사고|샀음|가서|갔음|보고|봤음)$/,'');
+    if(x.length>=2)x=x.replace(/(을|를)$/,'');
+    if(x.length>=3)x=x.replace(/(은|는|도|만|에서|으로)$/,'');
+    return x}).filter(x=>x&&!DROPW.has(x));
+  w=w.filter((x,i)=>w.indexOf(x)===i).slice(0,3);
+  let o='';w.forEach((x,i)=>{o+=(i&&(x.length===1||w[i-1].length===1)?'':i?' ':'')+x});
+  return o.trim()}
 function parseLine(line){
   let s=' '+line.trim()+' ';const out={};
   const dt=parseDate(s);out.date=dt.date;if(dt.raw)s=s.replace(dt.raw,' ');
@@ -1238,7 +1255,7 @@ function parseLine(line){
     .replace(/[~!?.,·]+/g,' ').replace(/\s+/g,' ').trim();
   t=t.replace(/(\S{2,})(에서|에게|한테)(?=\s|$)/g,'$1').replace(/(?<=^|\s)(팔았음|팔았어|팔았다|팜|판매함)(?=\s|$)/g,'').replace(/\s+/g,' ').trim();
   t=t.replace(/^(은|는|이|가|을|를|으로|로|에서|에)\s+/,'').replace(/\s+(은|는|이|가|을|를|으로|로)$/,'').trim();
-  out.title=(t||out.cat).slice(0,60);
+  out.title=(summT(t)||out.cat).slice(0,30);
   return out;
 }
 function splitMsg(msg){const out=[];
